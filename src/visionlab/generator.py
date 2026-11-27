@@ -1,0 +1,91 @@
+"""Image and animation generators with device/dtype policy and memory guards."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+
+import torch
+
+from .config import SETTINGS
+from .errors import ModelError
+from .logging_config import logger
+from .vlm import get_device
+
+
+@lru_cache(maxsize=3)
+def load_generator(kind: str = "pixart"):
+    """Load a generation pipeline once per process. Returns (pipe, device)."""
+    device = get_device()
+    dtype = torch.float16 if device in ("mps", "cuda") else torch.bfloat16
+    try:
+        if kind == "pixart":
+            from diffusers import PixArtSigmaPipeline
+            pipe = PixArtSigmaPipeline.from_pretrained(
+                SETTINGS.pixart_model, torch_dtype=dtype, low_cpu_mem_usage=True
+            )
+        elif kind == "sdxl":
+            from diffusers import AutoPipelineForText2Image, LCMScheduler
+            pipe = AutoPipelineForText2Image.from_pretrained(
+                SETTINGS.sdxl_model, torch_dtype=dtype, low_cpu_mem_usage=True
+            )
+            pipe.load_lora_weights(SETTINGS.sdxl_lcm_lora)
+            pipe.scheduler = LCMScheduler.from_config(pipe.scheduler.config)
+        elif kind == "animate":
+            from diffusers import AnimateDiffPipeline, DDIMScheduler, MotionAdapter
+            adapter = MotionAdapter.from_pretrained(
+                SETTINGS.animatediff_adapter, torch_dtype=dtype
+            )
+            pipe = AnimateDiffPipeline.from_pretrained(
+                SETTINGS.sd15_model, motion_adapter=adapter,
+                torch_dtype=dtype, low_cpu_mem_usage=True
+            )
+            pipe.scheduler = DDIMScheduler.from_config(
+                pipe.scheduler.config, beta_schedule="linear", clip_sample=False
+            )
+        else:
+            raise ModelError(f"Unknown generator: {kind}")
+    except Exception as exc:
+        raise ModelError(f"Failed to load {kind} generator: {exc}") from exc
+
+    if device == "mps":
+        for hook in ("enable_attention_slicing", "enable_vae_slicing", "enable_vae_tiling"):
+            if hasattr(pipe, hook):
+                getattr(pipe, hook)()
+    pipe.to(device)
+    logger.info("Loaded %s generator on %s (%s)", kind, device, dtype)
+    return pipe, device
+
+
+def _generator(seed: int | None, device: str):
+    return torch.Generator(device="cpu").manual_seed(seed) if seed is not None else None
+
+
+def generate_image(pipe, device, prompt: str, *, steps: int, seed: int | None,
+                   size: int):
+    with torch.inference_mode():
+        result = pipe(
+            prompt=prompt, num_inference_steps=steps, width=size, height=size,
+            generator=_generator(seed, device),
+        )
+    return result.images[0]
+
+
+def generate_sdxl_image(pipe, device, prompt: str, *, steps: int, seed: int | None,
+                        size: int):
+    with torch.inference_mode():
+        result = pipe(
+            prompt=prompt, num_inference_steps=steps, guidance_scale=1.0,
+            width=size, height=size, generator=_generator(seed, device),
+        )
+    return result.images[0]
+
+
+def generate_animation(pipe, device, prompt: str, negative_prompt: str, *,
+                       frames: int, steps: int, seed: int | None, size: int):
+    with torch.inference_mode():
+        result = pipe(
+            prompt=prompt, negative_prompt=negative_prompt, num_frames=frames,
+            num_inference_steps=steps, guidance_scale=7.5, width=size, height=size,
+            generator=_generator(seed, device),
+        )
+    return result.frames[0]

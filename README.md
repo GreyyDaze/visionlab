@@ -1,0 +1,68 @@
+# visionlab
+
+Local image/video generation and understanding, built as a clean Python package.
+No model training: pretrained open models are composed through shared primitives.
+
+## Setup
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+```
+
+`pyproject.toml` is the only dependency source. Generated files belong in
+`data/` (gitignored).
+
+## CLI
+
+```bash
+visionlab discover --query "minimal ceramic mug product video" --out reference.png
+visionlab evolve   --goal "clean studio mug, soft lighting" \
+                   --reference reference.png --out evolved.png \
+                   --rounds 2 --candidates 4
+visionlab video    --image evolved.png --out product_video.mp4 --motion pan-right
+visionlab animate  --prompt "a mug slowly rotating" --out rotating.mp4
+visionlab learn    --video clip.mp4 --out concept.png
+visionlab remix    --concept concept.json --out remix.png
+visionlab watch    --video clip.mp4 --question "What changed?" --summary
+visionlab motion   --video clip.mp4
+visionlab gan-train --data ./data/images --out generator.pt
+visionlab gan-sample --checkpoint generator.pt --out samples.png
+```
+
+## Structure
+
+```
+src/visionlab/
+  config.py, errors.py, logging_config.py, security.py
+  motion.py, media.py, vlm.py, generator.py, critic.py
+  models/gan.py
+  pipelines/evolve.py, discover.py, inspect.py
+  cli.py
+tests/unit/          pure logic, no downloads
+tests/integration/   CLI + I/O; model tests opt-in via VISIONLAB_INTEGRATION=1
+docs/ARCHITECTURE.md
+AGENTS.md            canonical project rules
+```
+
+See [`AGENTS.md`](AGENTS.md) for the rules that govern structure, duplication,
+security, reliability, efficiency, tests and docs. See
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the module map.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+VISIONLAB_INTEGRATION=1 python -m unittest discover -s tests -v
+```
+
+## Quality/size tradeoff
+
+| Capability | Model | Size |
+|---|---|---|
+| High-quality 1024px stills | SDXL + LCM-LoRA | ~6-7 GB |
+| Lighter 1024px stills | PixArt-Sigma | ~3 GB |
+| Real subject motion | AnimateDiff + SD 1.5 | ~3-4 GB |
+| Vision Q&A | SmolVLM-256M | ~0.3-0.6 GB |
+| Few-MB generation | DCGAN (64px) | ~3-20 MB |
