@@ -32,7 +32,11 @@ guarantee no network access during generation.
 visionlab discover --query "minimal ceramic mug product video" --out reference.png
 visionlab evolve   --goal "clean studio mug, soft lighting" \
                    --reference reference.png --out evolved.png \
-                   --rounds 2 --candidates 4
+                   --model sdxl-lcm --rounds 2 --candidates 4
+visionlab enhance  --image evolved.png --goal "polish the glaze and light" \
+                   --out enhanced.png --strength 0.3
+visionlab run      --chain quality-polish --goal "premium ceramic mug" \
+                   --model sdxl-lcm --out-dir data
 visionlab video    --image evolved.png --out product_video.mp4 --motion pan-right
 visionlab animate  --prompt "a mug slowly rotating" --out rotating.mp4
 visionlab learn    --video clip.mp4 --out concept.png
@@ -59,7 +63,7 @@ src/visionlab/
   config.py, errors.py, logging_config.py, security.py
   motion.py, media.py, vlm.py, generator.py, critic.py
   models/gan.py
-  pipelines/evolve.py, discover.py, inspect.py
+  pipelines/evolve.py, discover.py, inspect.py, enhance.py, chains.py
   cli.py
 tests/unit/          pure logic, no downloads
 tests/integration/   CLI + I/O; model tests opt-in via VISIONLAB_INTEGRATION=1

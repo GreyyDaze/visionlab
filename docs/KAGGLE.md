@@ -58,6 +58,17 @@ Outputs land in `data/` inside the notebook. Download from the **Output**
 panel, or save them to Kaggle Dataset/Drive for persistence. Kaggle keeps at
 most 20 GB of saved output per notebook version.
 
+## Named models and chains
+
+```python
+!python -m visionlab.cli evolve --goal "..." --model sdxl-lcm --out data/product.png
+!python -m visionlab.cli enhance --image data/product.png --goal "polish details" --out data/polished.png
+!python -m visionlab.cli run --chain quality-polish --goal "premium ceramic mug" --model sdxl-lcm --out-dir data
+```
+
+Chains save progress in `data/<chain>_state.json` and skip completed steps on
+re-run. Use `--size 768` on the T4 if 1024px runs out of memory.
+
 ## Troubleshooting
 
 If you see `PyTorch and TorchAudio were compiled with different CUDA versions`,

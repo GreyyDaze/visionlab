@@ -6,12 +6,14 @@ import argparse
 import tempfile
 from pathlib import Path
 
-from .config import LOCAL_MODEL_REPOS, SETTINGS
+from .config import LOCAL_MODEL_REPOS, MODEL_REGISTRY, SETTINGS, model_spec
 from .generator import generate_animation, load_generator
 from .logging_config import logger
 from .media import concat_clips, encode_frames, make_clip
 from .models import gan
+from .pipelines.chains import CHAINS, run_chain
 from .pipelines.discover import discover
+from .pipelines.enhance import enhance
 from .pipelines.evolve import evolve, learn_concept
 from .pipelines.fetch import fetch_models
 from .pipelines.inspect import motion_report, watch
@@ -45,6 +47,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--size", type=int, default=SETTINGS.default_size)
     p.add_argument("--steps", type=int, default=SETTINGS.default_steps)
     p.add_argument("--generator", choices=["pixart", "sdxl"], default="pixart")
+    p.add_argument("--model", choices=sorted(MODEL_REGISTRY), default=None,
+                   help="named model; overrides --generator and default steps")
     p.add_argument("--seed", type=int, default=0)
 
     p = sub.add_parser("animate", help="generate a clip with real subject motion")
@@ -92,6 +96,27 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--out", default="gan_samples.png")
     p.add_argument("--count", type=int, default=16)
     p.add_argument("--seed", type=int)
+
+    p = sub.add_parser("enhance", help="polish an existing image with img2img")
+    p.add_argument("--image", required=True)
+    p.add_argument("--goal", required=True)
+    p.add_argument("--out", default="data/enhanced.png")
+    p.add_argument("--strength", type=float, default=0.3)
+    p.add_argument("--steps", type=int, default=6)
+    p.add_argument("--seed", type=int)
+
+    p = sub.add_parser("run", help="run a named chain of steps")
+    p.add_argument("--chain", required=True, choices=sorted(CHAINS))
+    p.add_argument("--goal", required=True)
+    p.add_argument("--reference", default=None)
+    p.add_argument("--out-dir", default="data")
+    p.add_argument("--model", choices=sorted(MODEL_REGISTRY), default="pixart")
+    p.add_argument("--size", type=int, default=768)
+    p.add_argument("--steps", type=int, default=None)
+    p.add_argument("--candidates", type=int, default=2)
+    p.add_argument("--rounds", type=int, default=1)
+    p.add_argument("--strength", type=float, default=0.3)
+    p.add_argument("--motion", default="zoom-in")
 
     p = sub.add_parser("video", help="turn stills into a moving clip")
     p.add_argument("--image", action="append", required=True)
@@ -151,10 +176,30 @@ def main(argv: list[str] | None = None) -> None:
     elif args.command == "learn":
         learn_concept(args.video, args.out)
     elif args.command == "evolve":
+        generator = args.generator
+        steps = args.steps
+        if args.model:
+            spec = model_spec(args.model)
+            if spec["kind"] != "image":
+                raise SystemExit(f"Model {args.model} is not an image model")
+            generator = spec["loader"]
+            steps = steps or spec["steps"]
         report = evolve(args.goal, args.reference, args.out, rounds=args.rounds,
-                        candidates=args.candidates, size=args.size, steps=args.steps,
-                        generator_kind=args.generator, seed=args.seed)
+                        candidates=args.candidates, size=args.size, steps=steps,
+                        generator_kind=generator, seed=args.seed)
         logger.info("Best score: %s", report["scores"]["total"])
+    elif args.command == "enhance":
+        path = enhance(args.image, args.goal, args.out, strength=args.strength,
+                       steps=args.steps, seed=args.seed)
+        logger.info("Saved %s", path)
+    elif args.command == "run":
+        context = run_chain(
+            args.chain, args.goal, reference=args.reference,
+            out_dir=args.out_dir, model=args.model, size=args.size,
+            steps=args.steps, candidates=args.candidates, rounds=args.rounds,
+            strength=args.strength, motion=args.motion,
+        )
+        logger.info("Chain finished: %s", list(context))
     elif args.command == "remix":
         import json
         from pathlib import Path

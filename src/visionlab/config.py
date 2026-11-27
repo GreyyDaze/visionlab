@@ -14,6 +14,7 @@ class Settings:
     )
     pixart_model: str = "PixArt-alpha/PixArt-Sigma-XL-2-1024-MS"
     sdxl_model: str = "stabilityai/stable-diffusion-xl-base-1.0"
+    sdxl_turbo_model: str = "stabilityai/sdxl-turbo"
     sdxl_lcm_lora: str = "latent-consistency/lcm-lora-sdxl"
     sd15_model: str = "runwayml/stable-diffusion-v1-5"
     animatediff_adapter: str = "guoyww/animatediff-motion-adapter-v1-5-2"
@@ -41,6 +42,7 @@ SETTINGS = Settings()
 LOCAL_MODEL_REPOS = {
     "pixart": "PixArt-alpha/PixArt-Sigma-XL-2-1024-MS",
     "sdxl": "stabilityai/stable-diffusion-xl-base-1.0",
+    "sdxl_turbo": "stabilityai/sdxl-turbo",
     "sd15": "runwayml/stable-diffusion-v1-5",
     "animatediff": "guoyww/animatediff-motion-adapter-v1-5-2",
     "lcm_sdxl": "latent-consistency/lcm-lora-sdxl",
@@ -48,6 +50,34 @@ LOCAL_MODEL_REPOS = {
     "vlm": "HuggingFaceTB/SmolVLM-256M-Instruct",
     "qwen": "Qwen/Qwen2.5-VL-3B-Instruct",
 }
+
+
+MODEL_REGISTRY = {
+    "pixart": {
+        "kind": "image", "loader": "pixart", "repo_key": "pixart",
+        "steps": 25, "size_gb": 3, "quality": "good", "speed": "medium",
+    },
+    "sdxl-lcm": {
+        "kind": "image", "loader": "sdxl", "repo_key": "sdxl",
+        "lora_key": "lcm_sdxl", "steps": 6, "size_gb": 7,
+        "quality": "high", "speed": "fast",
+    },
+    "sdxl-turbo": {
+        "kind": "image", "loader": "sdxl-turbo", "repo_key": "sdxl_turbo",
+        "steps": 1, "size_gb": 7, "quality": "draft", "speed": "very-fast",
+    },
+    "animate-sd15": {
+        "kind": "video", "loader": "animate", "repo_key": "sd15",
+        "adapter_key": "animatediff", "steps": 20, "size_gb": 4,
+        "quality": "draft", "speed": "medium",
+    },
+}
+
+
+def model_spec(name: str) -> dict:
+    if name not in MODEL_REGISTRY:
+        raise KeyError(f"Unknown model: {name}")
+    return MODEL_REGISTRY[name]
 
 
 def resolve_model(key: str, repo_id: str | None = None,

@@ -28,6 +28,10 @@ truth for structure, code quality, security, and testing.
 - Model IDs, timeouts and budgets are defined once in `config.py`.
 - Model sources are resolved through `config.resolve_model`; pipelines never
   hardcode Hub URLs or local paths.
+- Available generation models live in `config.MODEL_REGISTRY`; pipelines use
+  `model_spec()` instead of hardcoding model names or step counts.
+- Multi-step workflows live in `pipelines/chains.py`; every step saves its
+  output so a chain can resume from its last completed stage.
 - Prefer composition: pipelines call primitives; primitives never call pipelines.
 
 ## 3. Security

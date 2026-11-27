@@ -13,6 +13,20 @@ from .logging_config import logger
 from .vlm import get_device
 
 
+def _apply_memory_policy(pipe, device: str) -> None:
+    for hook in ("enable_attention_slicing", "enable_vae_slicing", "enable_vae_tiling"):
+        if hasattr(pipe, hook):
+            if hook == "enable_attention_slicing":
+                getattr(pipe, hook)("max")
+            else:
+                getattr(pipe, hook)()
+    if device == "cuda" and os.getenv("VISIONLAB_LOW_MEMORY") == "1":
+        if hasattr(pipe, "enable_sequential_cpu_offload"):
+            pipe.enable_sequential_cpu_offload()
+            return
+    pipe.to(device)
+
+
 @lru_cache(maxsize=3)
 def load_generator(kind: str = "pixart"):
     """Load a generation pipeline once per process. Returns (pipe, device)."""
@@ -33,6 +47,12 @@ def load_generator(kind: str = "pixart"):
             )
             pipe.load_lora_weights(resolve_model("lcm_sdxl", SETTINGS.sdxl_lcm_lora))
             pipe.scheduler = LCMScheduler.from_config(pipe.scheduler.config)
+        elif kind == "sdxl-turbo":
+            from diffusers import AutoPipelineForText2Image
+            pipe = AutoPipelineForText2Image.from_pretrained(
+                resolve_model("sdxl_turbo", SETTINGS.sdxl_turbo_model),
+                torch_dtype=dtype, low_cpu_mem_usage=True,
+            )
         elif kind == "animate":
             from diffusers import AnimateDiffPipeline, DDIMScheduler, MotionAdapter
             adapter = MotionAdapter.from_pretrained(
@@ -51,21 +71,7 @@ def load_generator(kind: str = "pixart"):
     except Exception as exc:
         raise ModelError(f"Failed to load {kind} generator: {exc}") from exc
 
-    for hook in ("enable_attention_slicing", "enable_vae_slicing", "enable_vae_tiling"):
-        if hasattr(pipe, hook):
-            if hook == "enable_attention_slicing":
-                getattr(pipe, hook)("max")
-            else:
-                getattr(pipe, hook)()
-
-    if device == "cuda" and os.getenv("VISIONLAB_LOW_MEMORY") == "1":
-        # Move components to CPU between stages. Needed for 1024px on a T4.
-        if hasattr(pipe, "enable_sequential_cpu_offload"):
-            pipe.enable_sequential_cpu_offload()
-        else:
-            pipe.to(device)
-    else:
-        pipe.to(device)
+    _apply_memory_policy(pipe, device)
     logger.info("Loaded %s generator on %s (%s)", kind, device, dtype)
     return pipe, device
 
@@ -90,6 +96,46 @@ def generate_sdxl_image(pipe, device, prompt: str, *, steps: int, seed: int | No
         result = pipe(
             prompt=prompt, num_inference_steps=steps, guidance_scale=1.0,
             width=size, height=size, generator=_generator(seed, device),
+        )
+    return result.images[0]
+
+
+def generate_turbo_image(pipe, device, prompt: str, *, seed: int | None, size: int):
+    with torch.inference_mode():
+        result = pipe(
+            prompt=prompt, num_inference_steps=1, guidance_scale=0.0,
+            width=size, height=size, generator=_generator(seed, device),
+        )
+    return result.images[0]
+
+
+@lru_cache(maxsize=1)
+def load_img2img():
+    """Load SDXL + LCM-LoRA for image-to-image enhancement."""
+    from diffusers import AutoPipelineForImage2Image, LCMScheduler
+
+    device = get_device()
+    dtype = torch.float16 if device in ("mps", "cuda") else torch.bfloat16
+    pipe = AutoPipelineForImage2Image.from_pretrained(
+        resolve_model("sdxl", SETTINGS.sdxl_model),
+        torch_dtype=dtype, low_cpu_mem_usage=True,
+    )
+    pipe.load_lora_weights(resolve_model("lcm_sdxl", SETTINGS.sdxl_lcm_lora))
+    pipe.scheduler = LCMScheduler.from_config(pipe.scheduler.config)
+    _apply_memory_policy(pipe, device)
+    logger.info("Loaded SDXL img2img on %s (%s)", device, dtype)
+    return pipe, device
+
+
+def enhance_image(pipe, device, image, prompt: str, *, strength: float,
+                  steps: int, seed: int | None):
+    if not 0.0 < strength <= 1.0:
+        raise ValueError("strength must be between 0 and 1")
+    with torch.inference_mode():
+        result = pipe(
+            prompt=prompt, image=image, strength=strength,
+            num_inference_steps=steps, guidance_scale=1.0,
+            generator=_generator(seed, device),
         )
     return result.images[0]
 

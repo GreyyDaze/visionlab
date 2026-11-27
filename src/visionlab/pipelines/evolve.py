@@ -12,7 +12,12 @@ from PIL import Image
 
 from ..config import SETTINGS
 from ..critic import load_critic, score_candidate
-from ..generator import generate_image, generate_sdxl_image, load_generator
+from ..generator import (
+    generate_image,
+    generate_sdxl_image,
+    generate_turbo_image,
+    load_generator,
+)
 from ..logging_config import logger
 from ..media import atomic_save_image
 from ..motion import build_motion_timeline, make_contact_sheet
@@ -85,6 +90,10 @@ def evolve(goal: str, reference: str | Path | None, out: str | Path, *,
                 if generator_kind == "sdxl":
                     image = generate_sdxl_image(pipe, device, prompt, steps=steps,
                                                 seed=candidate_seed, size=size)
+                elif generator_kind == "sdxl-turbo":
+                    image = generate_turbo_image(
+                        pipe, device, prompt, seed=candidate_seed, size=size
+                    )
                 else:
                     image = generate_image(pipe, device, prompt, steps=steps,
                                            seed=candidate_seed, size=size)

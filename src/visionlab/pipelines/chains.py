@@ -1,0 +1,150 @@
+"""Composable, resumable recipes built from existing pipelines."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from ..config import model_spec
+from ..errors import ValidationError
+from ..generator import generate_animation, load_generator
+from ..logging_config import logger
+from ..media import concat_clips, encode_frames, make_clip
+from ..security import atomic_write_bytes, validate_output_path
+from .discover import discover
+from .enhance import enhance
+from .evolve import evolve, learn_concept
+
+CHAINS = {
+    "simple-reel": [{"type": "generate"}, {"type": "video"}],
+    "concept-copy": [{"type": "learn"}, {"type": "remix"}, {"type": "video"}],
+    "quality-polish": [{"type": "generate"}, {"type": "enhance"}, {"type": "video"}],
+    "best-concept": [
+        {"type": "discover"}, {"type": "learn"}, {"type": "remix"},
+        {"type": "enhance"}, {"type": "video"},
+    ],
+    "motion-reel": [{"type": "generate"}, {"type": "animate"}],
+}
+
+
+def _state_path(out_dir: Path, name: str) -> Path:
+    return out_dir / f"{name}_state.json"
+
+
+def _load_state(path: Path, goal: str) -> dict[str, Any]:
+    if path.exists():
+        state = json.loads(path.read_text(encoding="utf-8"))
+        if state.get("goal") == goal:
+            return state
+    return {"goal": goal, "completed": {}}
+
+
+def _save_state(path: Path, state: dict[str, Any]) -> None:
+    atomic_write_bytes(path, json.dumps(state, indent=2).encode("utf-8"))
+
+
+def _animate(prompt: str, out: Path, frames: int, steps: int,
+             size: int, fps: int, seed: int) -> Path:
+    pipe, device = load_generator("animate")
+    images = generate_animation(
+        pipe, device, prompt, "blurry, low quality, distorted, watermark",
+        frames=frames, steps=steps, seed=seed, size=size,
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        paths = []
+        for index, image in enumerate(images):
+            path = Path(tmp) / f"frame_{index:04d}.png"
+            image.save(path)
+            paths.append(path)
+        encode_frames(paths, out, fps)
+    return out
+
+
+def run_chain(name: str, goal: str, *, reference: str | None = None,
+              out_dir: str | Path = "data", model: str = "pixart",
+              size: int = 768, steps: int | None = None,
+              candidates: int = 2, rounds: int = 1,
+              strength: float = 0.3, motion: str = "zoom-in") -> dict[str, Any]:
+    """Run a named chain, skipping steps already recorded in its state file."""
+    if name not in CHAINS:
+        raise ValidationError(f"Unknown chain: {name}")
+    spec = model_spec(model)
+    directory = Path(out_dir)
+    directory.mkdir(parents=True, exist_ok=True)
+    state_file = _state_path(directory, name)
+    state = _load_state(state_file, goal)
+    context: dict[str, Any] = {"goal": goal, "reference": reference}
+    context.update(state["completed"].get(str(len(state["completed"]) - 1), {}))
+
+    for index, step in enumerate(CHAINS[name]):
+        key = str(index)
+        if key in state["completed"]:
+            context.update(state["completed"][key])
+            logger.info("Skipping completed step %d (%s)", index, step["type"])
+            continue
+        step_type = step["type"]
+        out = directory / f"{name}_{index}_{step_type}"
+        result: dict[str, Any] = {}
+        seed = 1000 + index
+
+        if step_type == "generate":
+            report = evolve(
+                goal, context.get("reference"), out.with_suffix(".png"),
+                generator_kind=spec["loader"], size=size,
+                steps=steps or spec["steps"], candidates=candidates,
+                rounds=rounds, seed=seed,
+            )
+            result = {"image": str(out.with_suffix(".png")), "report": report}
+        elif step_type == "discover":
+            reference_path = out.with_suffix(".reference.png")
+            discover(goal, reference_path, goal=goal, limit=6)
+            result = {"reference": str(reference_path)}
+        elif step_type == "learn":
+            source = context.get("reference")
+            if not source:
+                raise ValidationError("learn step requires a reference video")
+            brief = learn_concept(source, out.with_suffix(".keyframe.png"))
+            result = {"concept": brief["PROMPT"], "reference": brief["keyframe"]}
+        elif step_type == "remix":
+            prompt = context.get("concept") or goal
+            report = evolve(
+                prompt, context.get("reference"), out.with_suffix(".png"),
+                generator_kind=spec["loader"], size=size,
+                steps=steps or spec["steps"], candidates=candidates,
+                rounds=rounds, seed=seed,
+            )
+            result = {"image": str(out.with_suffix(".png")), "report": report}
+        elif step_type == "enhance":
+            image = context.get("image")
+            if not image:
+                raise ValidationError("enhance step requires an image")
+            result = {
+                "image": str(enhance(
+                    image, goal, out.with_suffix(".png"),
+                    strength=strength, steps=steps or 6, seed=seed,
+                ))
+            }
+        elif step_type == "video":
+            image = context.get("image")
+            if not image:
+                raise ValidationError("video step requires an image")
+            result = {"video": str(make_clip(
+                image, out.with_suffix(".mp4"), duration=4,
+                fps=30, size=(1080, 1920), zoom=0.10,
+                motion=motion, smooth=False,
+            ))}
+        elif step_type == "animate":
+            result = {"video": str(_animate(
+                goal, out.with_suffix(".mp4"), frames=16,
+                steps=steps or 20, size=min(size, 512), fps=8, seed=seed,
+            ))}
+        else:
+            raise ValidationError(f"Unknown chain step: {step_type}")
+
+        context.update(result)
+        state["completed"][key] = result
+        _save_state(state_file, state)
+
+    return context
