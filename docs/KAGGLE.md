@@ -49,6 +49,17 @@ Outputs land in `data/` inside the notebook. Download from the **Output**
 panel, or save them to Kaggle Dataset/Drive for persistence. Kaggle keeps at
 most 20 GB of saved output per notebook version.
 
+## Troubleshooting
+
+If you see `PyTorch and TorchAudio were compiled with different CUDA versions`,
+Kaggle's preinstalled `torchaudio` does not match the pinned PyTorch. Remove it:
+
+```python
+!pip uninstall -y torchaudio
+```
+
+`visionlab` does not use audio. `kaggle_setup.sh` now does this automatically.
+
 ## Notes
 
 - Session limit is 12 hours; the default script finishes well within that.
