@@ -49,7 +49,20 @@ npm run dev
 
 Open `http://localhost:5173` and enter the API token in the top-right field.
 
-## 6. Private access with Tailscale
+## 6. Kaggle API with Cloudflare Tunnel
+
+Use `deploy/notebooks/kaggle_api_cloudflare.ipynb`. It starts the FastAPI
+server on Kaggle and a Cloudflare quick tunnel. The tunnel URL changes each
+session; copy it into a local `web/.env.local` as:
+
+```
+VITE_API_URL=<tunnel-url>
+```
+
+No Cloudflare account or token is needed for a quick tunnel. Keep all database
+and storage credentials in Kaggle Secrets, never in the notebook code.
+
+## 6b. Private access with Tailscale
 
 ```bash
 tailscale serve --https 443 http://localhost:5173
