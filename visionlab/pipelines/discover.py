@@ -9,13 +9,13 @@ from pathlib import Path
 
 from PIL import Image
 
-from ..config import SETTINGS
-from ..critic import score_candidate
-from ..errors import NetworkError
-from ..logging_config import logger
-from ..media import atomic_save_image
-from ..security import retry_call, sanitize_text, thumbnail_url
-from ..vlm import load_cached
+from ..core.config import SETTINGS
+from ..core.critic import score_candidate
+from ..core.errors import NetworkError
+from ..core.logging_config import logger
+from ..core.media import atomic_save_image
+from ..core.security import retry_call, sanitize_text, thumbnail_url
+from ..core.vlm import load_cached
 
 
 def search_videos(query: str, limit: int) -> list[dict]:

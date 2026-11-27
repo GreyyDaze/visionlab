@@ -10,19 +10,19 @@ from typing import Any
 
 from PIL import Image
 
-from ..config import SETTINGS
-from ..critic import load_critic, score_candidate
-from ..generator import (
+from ..core.config import SETTINGS
+from ..core.critic import load_critic, score_candidate
+from ..core.generator import (
     generate_image,
     generate_sdxl_image,
     generate_turbo_image,
     load_generator,
 )
-from ..logging_config import logger
-from ..media import atomic_save_image
-from ..motion import build_motion_timeline, make_contact_sheet
-from ..security import sanitize_text, validate_media_path
-from ..vlm import ask, load_cached
+from ..core.logging_config import logger
+from ..core.media import atomic_save_image
+from ..core.motion import build_motion_timeline, make_contact_sheet
+from ..core.security import sanitize_text, validate_media_path
+from ..core.vlm import ask, load_cached
 
 STYLE_HINTS = (
     "soft studio lighting",
@@ -36,7 +36,7 @@ STYLE_HINTS = (
 def learn_concept(video: str | Path, out: str | Path, *,
                   fps: float = 2.0, max_frames: int = 12) -> dict:
     """Describe a reference video and save a concept brief + keyframe."""
-    from ..media import extract_frames
+    from ..core.media import extract_frames
 
     source = validate_media_path(video)
     with tempfile.TemporaryDirectory() as tmp:

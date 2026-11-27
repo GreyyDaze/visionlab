@@ -7,12 +7,12 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from ..config import model_spec
-from ..errors import ValidationError
-from ..generator import generate_animation, load_generator
-from ..logging_config import logger
-from ..media import concat_clips, encode_frames, make_clip
-from ..security import atomic_write_bytes, validate_output_path
+from ..core.config import model_spec
+from ..core.errors import ValidationError
+from ..core.generator import generate_animation, load_generator
+from ..core.logging_config import logger
+from ..core.media import concat_clips, encode_frames, make_clip
+from ..core.security import atomic_write_bytes, validate_output_path
 from .discover import discover
 from .enhance import enhance
 from .evolve import evolve, learn_concept

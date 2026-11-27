@@ -59,22 +59,19 @@ The default critic remains SmolVLM-256M; Qwen2.5-VL-3B is a larger download.
 ## Structure
 
 ```
-src/visionlab/
-  config.py, errors.py, logging_config.py, security.py, _compat.py
-  motion.py, media.py, vlm.py, vlm_qwen.py, generator.py, critic.py
-  models/gan.py
-  pipelines/evolve.py, discover.py, inspect.py, enhance.py, chains.py, fetch.py
-  platform/api.py, db.py, rag.py, service.py, settings.py, storage.py
-  cli.py
-tests/unit/           pure logic, no downloads
-tests/integration/    CLI + I/O; model tests opt-in via VISIONLAB_INTEGRATION=1
-scripts/              Kaggle setup and generation helpers
-notebooks/            ready-to-run Kaggle notebook
-web/                  React + Vite + Tailwind dashboard
-docs/                 architecture, Kaggle, platform setup
-data/                 generated outputs (gitignored)
-models/               local model clones (gitignored)
-AGENTS.md             canonical project rules
+visionlab/
+  core/         config, security, media, motion, models, critic, GAN
+  pipelines/    evolve, discover, learn, enhance, chains, fetch, inspect
+  server/       API, Postgres, RAG, storage, jobs, settings
+  cli/          command-line interface
+web/            React + Vite + Tailwind dashboard
+deploy/         Kaggle scripts and notebooks
+tests/unit/     pure logic, no downloads
+tests/integration/  CLI + I/O; model tests opt-in via VISIONLAB_INTEGRATION=1
+docs/           architecture, Kaggle, platform setup
+data/           generated outputs (gitignored)
+models/         local model clones (gitignored)
+AGENTS.md       canonical project rules
 ```
 
 See [`AGENTS.md`](AGENTS.md) for the rules that govern structure, duplication,

@@ -11,7 +11,7 @@ import numpy as np
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from ..logging_config import logger
+from ..core.logging_config import logger
 from .db import MemoryCase
 
 HASH_DIM = 128

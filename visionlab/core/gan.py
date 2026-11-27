@@ -15,8 +15,8 @@ from torch import nn
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 
-from ..logging_config import logger
-from ..security import validate_directory, validate_file, validate_output_path
+from .logging_config import logger
+from .security import validate_directory, validate_file, validate_output_path
 
 Z_DIM = 100
 IMAGE_SIZE = 64

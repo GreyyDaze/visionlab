@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ..config import LOCAL_MODEL_REPOS, SETTINGS
-from ..errors import NetworkError, ValidationError
-from ..logging_config import logger
-from ..security import run_command
+from ..core.config import LOCAL_MODEL_REPOS, SETTINGS
+from ..core.errors import NetworkError, ValidationError
+from ..core.logging_config import logger
+from ..core.security import run_command
 
 
 def fetch_models(names: list[str], *, model_dir: Path | None = None) -> list[Path]:

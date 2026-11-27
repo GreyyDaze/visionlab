@@ -3,8 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from visionlab.config import MODEL_REGISTRY, model_spec
-from visionlab.errors import ValidationError
+from visionlab.core.config import MODEL_REGISTRY, model_spec
+from visionlab.core.errors import ValidationError
 from visionlab.pipelines.chains import CHAINS, _load_state, _save_state, run_chain
 
 

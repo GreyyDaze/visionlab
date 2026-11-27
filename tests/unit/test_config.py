@@ -2,8 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from visionlab.config import LOCAL_MODEL_REPOS, resolve_model
-from visionlab.errors import ValidationError
+from visionlab.core.config import LOCAL_MODEL_REPOS, resolve_model
+from visionlab.core.errors import ValidationError
 from visionlab.pipelines.fetch import fetch_models
 
 

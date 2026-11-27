@@ -5,18 +5,18 @@ truth for structure, code quality, security, and testing.
 
 ## 1. Naming and layout
 
-- Project directory: `visionlab`; Python package: `src/visionlab`.
-- One public entry point: `visionlab` CLI in `src/visionlab/cli.py`.
-- All implementation lives under `src/visionlab/`. No scripts at the repo root.
-- Module responsibilities:
-  - `config.py` — settings, model IDs, timeouts, budgets. No constants elsewhere.
-  - `errors.py` — typed exceptions. No bare `raise Exception`.
-  - `logging_config.py` — structured logging only.
-  - `security.py` — validation, sanitization, safe subprocess, atomic writes.
-  - `motion.py`, `media.py`, `vlm.py`, `generator.py`, `critic.py` — shared primitives.
-  - `models/` — trainable models (GAN, future LoRA).
-  - `pipelines/` — orchestration (`evolve`, `discover`, `inspect`).
-  - `cli.py` — argument parsing and dispatch only; no business logic.
+- Project directory: `visionlab`; Python package: `visionlab/` at the repo root.
+- One public entry point: `visionlab` CLI in `visionlab/cli/main.py`.
+- All implementation lives under `visionlab/`. No scripts at the repo root.
+- Folder boundaries, by responsibility:
+  - `visionlab/core/` — shared primitives: config, errors, logging, security,
+    motion, media, VLMs, generator, critic, GAN.
+  - `visionlab/pipelines/` — orchestration: evolve, discover, learn, enhance,
+    chains, fetch, inspect.
+  - `visionlab/server/` — API, Postgres models, RAG, storage, jobs, settings.
+  - `visionlab/cli/` — argument parsing and dispatch only; no business logic.
+  - `web/` — React frontend; calls the API only.
+  - `deploy/` — Kaggle scripts and notebooks; thin runtime wrappers.
 - Generated files go in `data/` (gitignored). Never commit test artifacts.
 
 ## 2. No duplicated logic
@@ -25,12 +25,12 @@ truth for structure, code quality, security, and testing.
   imported from the shared module.
 - Never copy a helper from a legacy script into the package; port it once.
 - `pyproject.toml` is the only dependency source; no `requirements.txt`.
-- Model IDs, timeouts and budgets are defined once in `config.py`.
-- Model sources are resolved through `config.resolve_model`; pipelines never
+- Model IDs, timeouts and budgets are defined once in `core/config.py`.
+- Model sources are resolved through `core.config.resolve_model`; pipelines never
   hardcode Hub URLs or local paths.
-- Available generation models live in `config.MODEL_REGISTRY`; pipelines use
+- Available generation models live in `core.config.MODEL_REGISTRY`; pipelines use
   `model_spec()` instead of hardcoding model names or step counts.
-- Multi-step workflows live in `pipelines/chains.py`; every step saves its
+- Multi-step workflows live in `visionlab/pipelines/chains.py`; every step saves its
   output so a chain can resume from its last completed stage.
 - Prefer composition: pipelines call primitives; primitives never call pipelines.
 

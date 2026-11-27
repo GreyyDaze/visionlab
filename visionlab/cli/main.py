@@ -6,17 +6,17 @@ import argparse
 import tempfile
 from pathlib import Path
 
-from .config import LOCAL_MODEL_REPOS, MODEL_REGISTRY, SETTINGS, model_spec
-from .generator import generate_animation, load_generator
-from .logging_config import logger
-from .media import concat_clips, encode_frames, make_clip
-from .models import gan
-from .pipelines.chains import CHAINS, run_chain
-from .pipelines.discover import discover
-from .pipelines.enhance import enhance
-from .pipelines.evolve import evolve, learn_concept
-from .pipelines.fetch import fetch_models
-from .pipelines.inspect import motion_report, watch
+from ..core.config import LOCAL_MODEL_REPOS, MODEL_REGISTRY, SETTINGS, model_spec
+from ..core.generator import generate_animation, load_generator
+from ..core.logging_config import logger
+from ..core.media import concat_clips, encode_frames, make_clip
+from ..core import gan
+from ..pipelines.chains import CHAINS, run_chain
+from ..pipelines.discover import discover
+from ..pipelines.enhance import enhance
+from ..pipelines.evolve import evolve, learn_concept
+from ..pipelines.fetch import fetch_models
+from ..pipelines.inspect import motion_report, watch
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -171,13 +171,13 @@ def _run_video(args) -> None:
 def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
     if args.command == "rag-reindex":
-        from .platform.db import SESSION_FACTORY
-        from .platform.rag import reindex
+        from ..server.db import SESSION_FACTORY
+        from ..server.rag import reindex
         with SESSION_FACTORY() as session:
             logger.info("Reindexed %d memory cases", reindex(session))
     elif args.command == "serve":
         import uvicorn
-        uvicorn.run("visionlab.platform.api:app", host=args.host, port=args.port)
+        uvicorn.run("visionlab.server.api:app", host=args.host, port=args.port)
     elif args.command == "fetch":
         names = list(LOCAL_MODEL_REPOS) if args.all else (args.model or [])
         if not names:

@@ -38,7 +38,7 @@ class TestCLI(unittest.TestCase):
 )
 class TestModelIntegration(unittest.TestCase):
     def test_vlm_answers_simple_question(self):
-        from visionlab.vlm import ask, load_cached
+        from visionlab.core.vlm import ask, load_cached
         with tempfile.TemporaryDirectory() as tmp:
             from PIL import Image, ImageDraw
             path = Path(tmp) / "circle.png"

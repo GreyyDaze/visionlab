@@ -6,10 +6,10 @@ import json
 import tempfile
 from pathlib import Path
 
-from ..media import extract_frames
-from ..motion import build_motion_timeline
-from ..security import sanitize_text, validate_media_path, validate_output_path
-from ..vlm import ask, load_cached
+from ..core.media import extract_frames
+from ..core.motion import build_motion_timeline
+from ..core.security import sanitize_text, validate_media_path, validate_output_path
+from ..core.vlm import ask, load_cached
 
 
 def watch(video: str | Path, question: str, *, fps: float = 1.0,

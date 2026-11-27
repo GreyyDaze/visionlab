@@ -1,6 +1,6 @@
 import unittest
 
-from visionlab.critic import _ratings
+from visionlab.core.critic import _ratings
 
 
 class TestCritic(unittest.TestCase):

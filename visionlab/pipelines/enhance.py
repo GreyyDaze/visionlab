@@ -6,10 +6,10 @@ from pathlib import Path
 
 from PIL import Image
 
-from ..generator import enhance_image, load_img2img
-from ..logging_config import logger
-from ..media import atomic_save_image
-from ..security import sanitize_text, validate_media_path, validate_output_path
+from ..core.generator import enhance_image, load_img2img
+from ..core.logging_config import logger
+from ..core.media import atomic_save_image
+from ..core.security import sanitize_text, validate_media_path, validate_output_path
 
 
 def enhance(image: str | Path, goal: str, out: str | Path, *,

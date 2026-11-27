@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from visionlab.errors import ValidationError
-from visionlab.security import (
+from visionlab.core.errors import ValidationError
+from visionlab.core.security import (
     retry_call,
     sanitize_text,
     thumbnail_url,
@@ -52,11 +52,11 @@ class TestSecurity(unittest.TestCase):
                 raise OSError("transient")
             return "ok"
 
-        with patch("visionlab.security.time.sleep"):
+        with patch("visionlab.core.security.time.sleep"):
             self.assertEqual(retry_call(flaky, attempts=3), "ok")
         self.assertEqual(len(attempts), 3)
 
-        with patch("visionlab.security.time.sleep"):
+        with patch("visionlab.core.security.time.sleep"):
             with self.assertRaises(OSError):
                 retry_call(lambda: (_ for _ in ()).throw(OSError("always")), attempts=2)
 

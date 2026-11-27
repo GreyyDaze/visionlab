@@ -4,9 +4,9 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from visionlab.platform.api import app
-from visionlab.platform.db import Base
-from visionlab.platform.rag import embed_text, embedding_dim, vector_literal
+from visionlab.server.api import app
+from visionlab.server.db import Base
+from visionlab.server.rag import embed_text, embedding_dim, vector_literal
 
 
 class TestRAG(unittest.TestCase):

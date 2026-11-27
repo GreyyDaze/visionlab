@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from visionlab.motion import build_motion_timeline, clarity_score
+from visionlab.core.motion import build_motion_timeline, clarity_score
 
 from tests.conftest import make_image, make_noise_image
 

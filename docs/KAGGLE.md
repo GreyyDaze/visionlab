@@ -17,13 +17,13 @@ downloads. Phone verification is required to enable the GPU.
 ## 2. Install
 
 ```python
-!bash scripts/kaggle_setup.sh
+!bash deploy/scripts/kaggle_setup.sh
 ```
 
 ## 3. Generate
 
 ```python
-!bash scripts/kaggle_generate.sh
+!bash deploy/scripts/kaggle_generate.sh
 ```
 
 Optional: set a different product goal before generating:
@@ -31,7 +31,7 @@ Optional: set a different product goal before generating:
 ```python
 import os
 os.environ["GOAL"] = "studio product photo of a linen shirt on a hanger, natural light"
-!bash scripts/kaggle_generate.sh
+!bash deploy/scripts/kaggle_generate.sh
 ```
 
 Optional: use the stronger Qwen2.5-VL critic instead of SmolVLM. This adds a
@@ -40,7 +40,7 @@ larger model download but gives real reference-match and appeal ratings:
 ```python
 import os
 os.environ["VISIONLAB_CRITIC"] = "qwen"
-!bash scripts/kaggle_generate.sh
+!bash deploy/scripts/kaggle_generate.sh
 ```
 
 Optional: also generate true subject motion with AnimateDiff (slower, more
@@ -49,7 +49,7 @@ downloads):
 ```python
 import os
 os.environ["WITH_ANIMATE"] = "1"
-!bash scripts/kaggle_generate.sh
+!bash deploy/scripts/kaggle_generate.sh
 ```
 
 ## 4. Retrieve outputs

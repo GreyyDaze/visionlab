@@ -37,7 +37,8 @@ visionlab = "visionlab.cli:main"
 dev = ["mypy==2.4.1"]
 
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["."]
+include = ["visionlab*"]
 
 [tool.mypy]
 python_version = "3.12"

@@ -9,9 +9,9 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from ..logging_config import logger
+from ..core.logging_config import logger
 from ..pipelines.chains import CHAINS
-from ..security import sanitize_text, validate_media_path
+from ..core.security import sanitize_text, validate_media_path
 from . import storage
 from .db import Asset, Audit, Job, JobStep, SESSION_FACTORY
 from .rag import add_case
@@ -23,7 +23,7 @@ EXECUTOR = ThreadPoolExecutor(max_workers=SETTINGS.job_workers, thread_name_pref
 def create_job(session: Session, goal: str, chain: str, model: str,
                reference_path: str | None = None) -> Job:
     if chain not in CHAINS:
-        from ..errors import ValidationError
+        from ..core.errors import ValidationError
         raise ValidationError(f"Unknown chain: {chain}")
     if reference_path:
         validate_media_path(reference_path)

@@ -4,8 +4,8 @@ from pathlib import Path
 
 from PIL import Image
 
-from visionlab.errors import ValidationError
-from visionlab.media import _zoompan_filter, atomic_save_image
+from visionlab.core.errors import ValidationError
+from visionlab.core.media import _zoompan_filter, atomic_save_image
 
 
 
@@ -27,7 +27,7 @@ class TestMedia(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             bad = Path(tmp) / "bad.txt"
             bad.write_bytes(b"not media")
-            from visionlab.security import validate_media_path
+            from visionlab.core.security import validate_media_path
             with self.assertRaises(ValidationError):
                 validate_media_path(bad)
 

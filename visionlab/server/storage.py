@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from ..errors import StorageError
+from ..core.errors import StorageError
 from .settings import SETTINGS
 
 
