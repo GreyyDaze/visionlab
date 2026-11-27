@@ -1,0 +1,58 @@
+# Running visionlab on Kaggle (free tier)
+
+Kaggle provides 30 GPU-hours per week, ~29 GB RAM, and fast Hugging Face
+downloads. Phone verification is required to enable the GPU.
+
+## 1. Create the notebook
+
+1. Sign in to Kaggle → **New Notebook** → **New Code Notebook**.
+2. In **Settings**, set Accelerator to **GPU T4 ×2** or **GPU P100**.
+3. In the first cell, clone this repository:
+
+```python
+!git clone https://github.com/GreyyDaze/visionlab.git /kaggle/working/visionlab
+%cd /kaggle/working/visionlab
+```
+
+## 2. Install
+
+```python
+!bash scripts/kaggle_setup.sh
+```
+
+## 3. Generate
+
+```python
+!bash scripts/kaggle_generate.sh
+```
+
+Optional: set a different product goal before generating:
+
+```python
+import os
+os.environ["GOAL"] = "studio product photo of a linen shirt on a hanger, natural light"
+!bash scripts/kaggle_generate.sh
+```
+
+Optional: also generate true subject motion with AnimateDiff (slower, more
+downloads):
+
+```python
+import os
+os.environ["WITH_ANIMATE"] = "1"
+!bash scripts/kaggle_generate.sh
+```
+
+## 4. Retrieve outputs
+
+Outputs land in `data/` inside the notebook. Download from the **Output**
+panel, or save them to Kaggle Dataset/Drive for persistence. Kaggle keeps at
+most 20 GB of saved output per notebook version.
+
+## Notes
+
+- Session limit is 12 hours; the default script finishes well within that.
+- Model weights are downloaded by diffusers on first run and cached for the
+  session. No git-lfs or `visionlab fetch` is needed on Kaggle.
+- To use a private repository instead, generate a Kaggle secret token and
+  clone with `https://<token>@github.com/...`.

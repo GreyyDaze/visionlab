@@ -55,7 +55,9 @@ src/visionlab/
 tests/unit/          pure logic, no downloads
 tests/integration/   CLI + I/O; model tests opt-in via VISIONLAB_INTEGRATION=1
 docs/ARCHITECTURE.md
-AGENTS.md            canonical project rules
+docs/KAGGLE.md        free-tier GPU setup
+notebooks/visionlab_kaggle.ipynb
+AGENTS.md             canonical project rules
 ```
 
 See [`AGENTS.md`](AGENTS.md) for the rules that govern structure, duplication,
