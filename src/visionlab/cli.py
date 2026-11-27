@@ -23,6 +23,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="visionlab", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
+    p = sub.add_parser("serve", help="start the dashboard API")
+    p.add_argument("--host", default="0.0.0.0")
+    p.add_argument("--port", type=int, default=8000)
+
     p = sub.add_parser("fetch", help="clone model weights with git-lfs")
     p.add_argument("--model", action="append", choices=sorted(LOCAL_MODEL_REPOS),
                    help="model to fetch; repeat for several")
@@ -164,7 +168,10 @@ def _run_video(args) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
-    if args.command == "fetch":
+    if args.command == "serve":
+        import uvicorn
+        uvicorn.run("visionlab.platform.api:app", host=args.host, port=args.port)
+    elif args.command == "fetch":
         names = list(LOCAL_MODEL_REPOS) if args.all else (args.model or [])
         if not names:
             raise SystemExit("Specify --model or --all")

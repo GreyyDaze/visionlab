@@ -1,0 +1,71 @@
+"""Postgres-backed RAG memory using pgvector over a text vector literal."""
+
+from __future__ import annotations
+
+import hashlib
+import re
+
+import numpy as np
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from .db import MemoryCase
+
+VECTOR_DIM = 128
+_TOKEN = re.compile(r"[a-z0-9]+")
+
+
+def embed_text(content: str) -> list[float]:
+    """Deterministic local embedding. Replace with a semantic model when available."""
+    vector = np.zeros(VECTOR_DIM, dtype=np.float32)
+    for token in _TOKEN.findall(content.lower()):
+        digest = hashlib.blake2b(token.encode("utf-8"), digest_size=8).digest()
+        index = int.from_bytes(digest[:4], "big") % VECTOR_DIM
+        sign = 1.0 if digest[4] % 2 == 0 else -1.0
+        vector[index] += sign
+    norm = float(np.linalg.norm(vector))
+    if norm:
+        vector /= norm
+    return [float(value) for value in vector]
+
+
+def vector_literal(vector: list[float]) -> str:
+    return "[" + ",".join(f"{value:.6f}" for value in vector) + "]"
+
+
+def add_case(session: Session, content: str, *, verified: bool = False,
+             negative: bool = False) -> MemoryCase:
+    """Store a case. Only verified cases should guide future generations."""
+    case = MemoryCase(
+        content=content,
+        embedding=vector_literal(embed_text(content)),
+        verified=verified,
+        negative=negative,
+    )
+    session.add(case)
+    session.commit()
+    return case
+
+
+def search(session: Session, query: str, limit: int = 5) -> list[dict]:
+    """Return nearest cases with similarity scores (Postgres/pgvector only)."""
+    rows = session.execute(
+        text(
+            "SELECT id, content, verified, negative, "
+            "1 - (embedding::vector <=> :query) AS similarity "
+            "FROM memory_cases "
+            "ORDER BY embedding::vector <-> :query "
+            "LIMIT :limit"
+        ),
+        {"query": vector_literal(embed_text(query)), "limit": limit},
+    ).mappings()
+    return [dict(row) for row in rows]
+
+
+def guard_negative(session: Session, query: str) -> list[str]:
+    """Return negative memories that closely match the proposed action."""
+    return [
+        row["content"]
+        for row in search(session, query)
+        if row.get("negative") and float(row.get("similarity", 0)) > 0.8
+    ]

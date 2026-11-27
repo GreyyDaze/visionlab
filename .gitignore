@@ -1,3 +1,4 @@
+.DS_Store
 .venv/
 __pycache__/
 *.py[cod]
@@ -8,6 +9,8 @@ dist/
 data/*
 !data/.gitkeep
 models/
+web/node_modules/
+web/dist/
 *.pt
 *.safetensors
 *.mp4

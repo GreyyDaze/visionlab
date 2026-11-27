@@ -23,3 +23,7 @@ class ModelError(VisionLabError):
 
 class NetworkError(VisionLabError):
     """Network fetch failed or was blocked."""
+
+
+class StorageError(VisionLabError):
+    """Object storage upload or signed URL failed."""

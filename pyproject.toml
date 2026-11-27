@@ -20,6 +20,13 @@ dependencies = [
   "yt-dlp==2026.11.23",
   "qwen-vl-utils==0.0.14",
   "av==19.0.2",
+  "fastapi==0.165.0",
+  "uvicorn==0.54.0",
+  "sqlalchemy==2.1.9",
+  "psycopg[binary]==3.3.9",
+  "supabase==2.34.1",
+  "python-multipart==0.0.34",
+  "httpx==0.28.1",
 ]
 
 [project.scripts]

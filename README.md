@@ -69,6 +69,7 @@ tests/unit/          pure logic, no downloads
 tests/integration/   CLI + I/O; model tests opt-in via VISIONLAB_INTEGRATION=1
 docs/ARCHITECTURE.md
 docs/KAGGLE.md        free-tier GPU setup
+docs/PLATFORM.md      dashboard/Neon/Supabase setup
 notebooks/visionlab_kaggle.ipynb
 AGENTS.md             canonical project rules
 ```
