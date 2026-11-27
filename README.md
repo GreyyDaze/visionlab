@@ -70,14 +70,28 @@ tests/unit/     pure logic, no downloads
 tests/integration/  CLI + I/O; model tests opt-in via VISIONLAB_INTEGRATION=1
 docs/           architecture, Kaggle, platform setup
 AGENTS.md       canonical project rules
+```
 
 `data/` and `models/` are runtime folders. The code creates them when needed;
 they are not part of the repository.
-```
 
 See [`AGENTS.md`](AGENTS.md) for the rules that govern structure, duplication,
 security, reliability, efficiency, tests and docs. See
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the module map.
+
+## Documentation
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — module map and boundaries
+- [`docs/KAGGLE.md`](docs/KAGGLE.md) — Kaggle setup
+- [`docs/PLATFORM.md`](docs/PLATFORM.md) — Neon, Supabase Storage, auth, Tailscale
+
+## Deploy helpers
+
+`deploy/scripts/kaggle_setup.sh` installs the package and removes Kaggle's
+incompatible `torchaudio`. `deploy/scripts/kaggle_generate.sh` runs a full
+generation chain with low-memory settings. `deploy/notebooks/` contains the
+ready-to-run Kaggle notebook. These are thin wrappers around the CLI — add
+business logic under `visionlab/` only.
 
 ## Tests
 
