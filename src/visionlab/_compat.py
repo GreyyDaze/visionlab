@@ -13,6 +13,27 @@ except ModuleNotFoundError:
     def _unsupported(*args, **kwargs):  # pragma: no cover - never called
         raise NotImplementedError("lzma not compiled into this interpreter")
 
-    for name in ("open", "LZMAFile", "compress", "decompress"):
+    class _StubFile:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def read(self, *args):
+            return b""
+
+        def write(self, *args):
+            return 0
+
+        def seek(self, *args):
+            return 0
+
+        def tell(self):
+            return 0
+
+    for name in ("open", "compress", "decompress",
+                 "LZMACompressor", "LZMADecompressor"):
         setattr(stub, name, _unsupported)
+    setattr(stub, "LZMAFile", _StubFile)
+    for name in ("FORMAT_XZ", "FORMAT_ALONE", "FORMAT_RAW",
+                 "CHECK_NONE", "CHECK_CRC32", "CHECK_CRC64", "CHECK_SHA256"):
+        setattr(stub, name, 0)
     sys.modules["lzma"] = stub

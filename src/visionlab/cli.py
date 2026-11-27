@@ -23,6 +23,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="visionlab", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
+    p = sub.add_parser("rag-reindex", help="re-embed stored memory cases")
+
     p = sub.add_parser("serve", help="start the dashboard API")
     p.add_argument("--host", default="0.0.0.0")
     p.add_argument("--port", type=int, default=8000)
@@ -168,7 +170,12 @@ def _run_video(args) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
-    if args.command == "serve":
+    if args.command == "rag-reindex":
+        from .platform.db import SESSION_FACTORY
+        from .platform.rag import reindex
+        with SESSION_FACTORY() as session:
+            logger.info("Reindexed %d memory cases", reindex(session))
+    elif args.command == "serve":
         import uvicorn
         uvicorn.run("visionlab.platform.api:app", host=args.host, port=args.port)
     elif args.command == "fetch":

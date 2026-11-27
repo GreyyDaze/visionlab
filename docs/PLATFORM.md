@@ -59,6 +59,15 @@ tailscale funnel 443 on
 
 ## 7. RAG memory
 
+Semantic embeddings use `sentence-transformers/all-MiniLM-L6-v2` (384 dims).
+Override with `VISIONLAB_EMBEDDING_MODEL`. Set `VISIONLAB_EMBEDDINGS=hash` only
+for offline tests. After changing the model, re-embed stored cases:
+
+```bash
+python -m visionlab.cli rag-reindex
+```
+
+
 Successful jobs write verified cases into `memory_cases` with embeddings.
 Negative cases block matching goals before a job starts. Search requires
 Postgres + pgvector; SQLite runs are for tests only.
