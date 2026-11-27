@@ -16,6 +16,18 @@ pip install -e .
 
 ## CLI
 
+Fetch weights with git-lfs instead of the Hub downloader (set
+`VISIONLAB_MODEL_DIR` to change the destination):
+
+```bash
+visionlab fetch --model pixart --model animatediff --model sd15
+visionlab fetch --all
+```
+
+Generated pipelines prefer a local clone in `models/<name>` and fall back to
+the Hub repo id when no local directory exists. Set `HF_HUB_OFFLINE=1` to
+guarantee no network access during generation.
+
 ```bash
 visionlab discover --query "minimal ceramic mug product video" --out reference.png
 visionlab evolve   --goal "clean studio mug, soft lighting" \

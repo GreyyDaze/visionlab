@@ -7,6 +7,7 @@ dist/
 .pytest_cache/
 data/*
 !data/.gitkeep
+models/
 *.pt
 *.safetensors
 *.mp4

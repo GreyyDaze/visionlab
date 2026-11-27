@@ -26,6 +26,8 @@ truth for structure, code quality, security, and testing.
 - Never copy a helper from a legacy script into the package; port it once.
 - `pyproject.toml` is the only dependency source; no `requirements.txt`.
 - Model IDs, timeouts and budgets are defined once in `config.py`.
+- Model sources are resolved through `config.resolve_model`; pipelines never
+  hardcode Hub URLs or local paths.
 - Prefer composition: pipelines call primitives; primitives never call pipelines.
 
 ## 3. Security

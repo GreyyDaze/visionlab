@@ -10,7 +10,7 @@ import torch
 from PIL import Image
 from transformers import AutoModelForImageTextToText, AutoProcessor
 
-from .config import SETTINGS
+from .config import SETTINGS, resolve_model
 from .errors import ModelError
 from .logging_config import logger
 
@@ -26,7 +26,7 @@ def get_device() -> str:
 @lru_cache(maxsize=2)
 def load_cached(model_id: str | None = None):
     """Load a VLM once per process. Returns (processor, model, device)."""
-    model_id = model_id or SETTINGS.vlm_model
+    model_id = model_id or resolve_model("vlm", SETTINGS.vlm_model)
     try:
         processor = AutoProcessor.from_pretrained(model_id)
         model: Any = AutoModelForImageTextToText.from_pretrained(

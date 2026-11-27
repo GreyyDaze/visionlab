@@ -6,19 +6,25 @@ import argparse
 import tempfile
 from pathlib import Path
 
-from .config import SETTINGS
+from .config import LOCAL_MODEL_REPOS, SETTINGS
 from .generator import generate_animation, load_generator
 from .logging_config import logger
 from .media import concat_clips, encode_frames, make_clip
 from .models import gan
 from .pipelines.discover import discover
 from .pipelines.evolve import evolve, learn_concept
+from .pipelines.fetch import fetch_models
 from .pipelines.inspect import motion_report, watch
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="visionlab", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("fetch", help="clone model weights with git-lfs")
+    p.add_argument("--model", action="append", choices=sorted(LOCAL_MODEL_REPOS),
+                   help="model to fetch; repeat for several")
+    p.add_argument("--all", action="store_true", help="fetch every known model")
 
     p = sub.add_parser("discover", help="find the best online video thumbnail")
     p.add_argument("--query", required=True)
@@ -133,7 +139,13 @@ def _run_video(args) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
-    if args.command == "discover":
+    if args.command == "fetch":
+        names = list(LOCAL_MODEL_REPOS) if args.all else (args.model or [])
+        if not names:
+            raise SystemExit("Specify --model or --all")
+        for path in fetch_models(names):
+            logger.info("Fetched %s", path)
+    elif args.command == "discover":
         best = discover(args.query, args.out, args.goal, args.limit)
         logger.info("Best reference: %s", best["title"])
     elif args.command == "learn":

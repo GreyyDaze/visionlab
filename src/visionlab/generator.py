@@ -6,7 +6,7 @@ from functools import lru_cache
 
 import torch
 
-from .config import SETTINGS
+from .config import SETTINGS, resolve_model
 from .errors import ModelError
 from .logging_config import logger
 from .vlm import get_device
@@ -21,22 +21,25 @@ def load_generator(kind: str = "pixart"):
         if kind == "pixart":
             from diffusers import PixArtSigmaPipeline
             pipe = PixArtSigmaPipeline.from_pretrained(
-                SETTINGS.pixart_model, torch_dtype=dtype, low_cpu_mem_usage=True
+                resolve_model("pixart", SETTINGS.pixart_model),
+                torch_dtype=dtype, low_cpu_mem_usage=True,
             )
         elif kind == "sdxl":
             from diffusers import AutoPipelineForText2Image, LCMScheduler
             pipe = AutoPipelineForText2Image.from_pretrained(
-                SETTINGS.sdxl_model, torch_dtype=dtype, low_cpu_mem_usage=True
+                resolve_model("sdxl", SETTINGS.sdxl_model),
+                torch_dtype=dtype, low_cpu_mem_usage=True,
             )
-            pipe.load_lora_weights(SETTINGS.sdxl_lcm_lora)
+            pipe.load_lora_weights(resolve_model("lcm_sdxl", SETTINGS.sdxl_lcm_lora))
             pipe.scheduler = LCMScheduler.from_config(pipe.scheduler.config)
         elif kind == "animate":
             from diffusers import AnimateDiffPipeline, DDIMScheduler, MotionAdapter
             adapter = MotionAdapter.from_pretrained(
-                SETTINGS.animatediff_adapter, torch_dtype=dtype
+                resolve_model("animatediff", SETTINGS.animatediff_adapter),
+                torch_dtype=dtype,
             )
             pipe = AnimateDiffPipeline.from_pretrained(
-                SETTINGS.sd15_model, motion_adapter=adapter,
+                resolve_model("sd15", SETTINGS.sd15_model), motion_adapter=adapter,
                 torch_dtype=dtype, low_cpu_mem_usage=True
             )
             pipe.scheduler = DDIMScheduler.from_config(
