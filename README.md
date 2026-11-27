@@ -69,9 +69,10 @@ deploy/         Kaggle scripts and notebooks
 tests/unit/     pure logic, no downloads
 tests/integration/  CLI + I/O; model tests opt-in via VISIONLAB_INTEGRATION=1
 docs/           architecture, Kaggle, platform setup
-data/           generated outputs (gitignored)
-models/         local model clones (gitignored)
 AGENTS.md       canonical project rules
+
+`data/` and `models/` are runtime folders. The code creates them when needed;
+they are not part of the repository.
 ```
 
 See [`AGENTS.md`](AGENTS.md) for the rules that govern structure, duplication,
