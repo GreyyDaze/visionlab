@@ -60,6 +60,16 @@ Kaggle's preinstalled `torchaudio` does not match the pinned PyTorch. Remove it:
 
 `visionlab` does not use audio. `kaggle_setup.sh` now does this automatically.
 
+### CUDA out of memory at 1024px
+
+The T4 has ~15 GB VRAM. `kaggle_generate.sh` enables sequential CPU
+offload for the generator and keeps the VLM on CPU, which fits 1024px. If it
+still runs out of memory, lower the resolution:
+
+```python
+!python -m visionlab.cli evolve --goal "..." --out data/product.png --size 768 --steps 25
+```
+
 ## Notes
 
 - Session limit is 12 hours; the default script finishes well within that.

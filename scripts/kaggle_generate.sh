@@ -4,6 +4,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p data
 
+export VISIONLAB_LOW_MEMORY="${VISIONLAB_LOW_MEMORY:-1}"
+export VISIONLAB_VLM_CPU="${VISIONLAB_VLM_CPU:-1}"
+export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
+
 GOAL="${GOAL:-premium studio product photo of an ivory ceramic mug, soft diffused lighting, clean minimal background, high detail}"
 PROMPT="${PROMPT:-a ceramic coffee mug slowly rotating on a marble table}"
 

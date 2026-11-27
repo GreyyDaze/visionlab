@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -32,7 +33,7 @@ def load_cached(model_id: str | None = None):
         model: Any = AutoModelForImageTextToText.from_pretrained(
             model_id, dtype=torch.float32, low_cpu_mem_usage=True
         )
-        device = get_device()
+        device = "cpu" if os.getenv("VISIONLAB_VLM_CPU") == "1" else get_device()
         model.to(device)
         model.eval()
     except Exception as exc:  # pragma: no cover - depends on downloads

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 
 import torch
@@ -50,11 +51,21 @@ def load_generator(kind: str = "pixart"):
     except Exception as exc:
         raise ModelError(f"Failed to load {kind} generator: {exc}") from exc
 
-    if device == "mps":
-        for hook in ("enable_attention_slicing", "enable_vae_slicing", "enable_vae_tiling"):
-            if hasattr(pipe, hook):
+    for hook in ("enable_attention_slicing", "enable_vae_slicing", "enable_vae_tiling"):
+        if hasattr(pipe, hook):
+            if hook == "enable_attention_slicing":
+                getattr(pipe, hook)("max")
+            else:
                 getattr(pipe, hook)()
-    pipe.to(device)
+
+    if device == "cuda" and os.getenv("VISIONLAB_LOW_MEMORY") == "1":
+        # Move components to CPU between stages. Needed for 1024px on a T4.
+        if hasattr(pipe, "enable_sequential_cpu_offload"):
+            pipe.enable_sequential_cpu_offload()
+        else:
+            pipe.to(device)
+    else:
+        pipe.to(device)
     logger.info("Loaded %s generator on %s (%s)", kind, device, dtype)
     return pipe, device
 
