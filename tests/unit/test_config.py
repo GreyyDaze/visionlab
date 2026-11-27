@@ -27,6 +27,10 @@ class TestModelResolution(unittest.TestCase):
                 resolve_model("custom", "org/name", Path(tmp)), "org/name"
             )
 
+    def test_qwen_critic_available(self):
+        self.assertIn("qwen", LOCAL_MODEL_REPOS)
+        self.assertTrue(LOCAL_MODEL_REPOS["qwen"].startswith("Qwen/"))
+
     def test_fetch_rejects_unknown_model(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(ValidationError):

@@ -43,6 +43,15 @@ visionlab gan-train --data ./data/images --out generator.pt
 visionlab gan-sample --checkpoint generator.pt --out samples.png
 ```
 
+For stronger candidate scoring, select Qwen2.5-VL as the critic before running:
+
+```bash
+export VISIONLAB_CRITIC=qwen
+visionlab evolve --goal "clean studio mug, soft lighting" --out product.png
+```
+
+The default critic remains SmolVLM-256M; Qwen2.5-VL-3B is a larger download.
+
 ## Structure
 
 ```

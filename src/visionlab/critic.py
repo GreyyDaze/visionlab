@@ -9,7 +9,20 @@ from .config import SETTINGS
 from .logging_config import logger
 from .motion import clarity_score
 from .security import sanitize_text
-from .vlm import ask, ask_two_images
+from .vlm import ask, ask_two_images, load_cached
+
+
+def load_critic():
+    """Return (processor, model, device, ask, ask_two_images) for the configured backend."""
+    if SETTINGS.critic_backend == "qwen":
+        from .vlm_qwen import ask as qwen_ask
+        from .vlm_qwen import ask_two_images as qwen_ask_two
+        from .vlm_qwen import load_qwen
+
+        processor, model, device = load_qwen()
+        return processor, model, device, qwen_ask, qwen_ask_two
+    processor, model, device = load_cached()
+    return processor, model, device, ask, ask_two_images
 
 
 def _ratings(answer: str, count: int) -> list[float]:
@@ -21,8 +34,11 @@ def _ratings(answer: str, count: int) -> list[float]:
     return [max(0.0, min(10.0, value)) / 10.0 for value in numbers[:count]]
 
 
-def score_candidate(processor, model, device, candidate, reference, goal: str) -> dict[str, Any]:
+def score_candidate(processor, model, device, candidate, reference, goal: str,
+                    ask_fn: Any = None, ask_two_fn: Any = None) -> dict[str, Any]:
     """Score one candidate. With no reference, weights become appeal/clarity only."""
+    ask_fn = ask_fn or ask
+    ask_two_fn = ask_two_fn or ask_two_images
     clarity = clarity_score(candidate)
     goal = sanitize_text(goal)
     if reference is None:
@@ -31,7 +47,7 @@ def score_candidate(processor, model, device, candidate, reference, goal: str) -
             "product post. Use a ten-point scale. Reply with only one number."
         )
         answer = sanitize_text(
-            ask(processor, model, device, candidate, question, max_new_tokens=32), 120
+            ask_fn(processor, model, device, candidate, question, max_new_tokens=32), 120
         )
         appeal = _ratings(answer, 1)[0]
         return {
@@ -48,8 +64,8 @@ def score_candidate(processor, model, device, candidate, reference, goal: str) -
         "Use a ten-point scale. Reply with only two numbers, similarity first."
     )
     answer = sanitize_text(
-        ask_two_images(processor, model, device, reference, candidate,
-                       question, max_new_tokens=SETTINGS.max_new_tokens // 2), 120
+        ask_two_fn(processor, model, device, reference, candidate,
+                   question, max_new_tokens=SETTINGS.max_new_tokens // 2), 120
     )
     similarity, appeal = _ratings(answer, 2)
     return {

@@ -34,6 +34,15 @@ os.environ["GOAL"] = "studio product photo of a linen shirt on a hanger, natural
 !bash scripts/kaggle_generate.sh
 ```
 
+Optional: use the stronger Qwen2.5-VL critic instead of SmolVLM. This adds a
+larger model download but gives real reference-match and appeal ratings:
+
+```python
+import os
+os.environ["VISIONLAB_CRITIC"] = "qwen"
+!bash scripts/kaggle_generate.sh
+```
+
 Optional: also generate true subject motion with AnimateDiff (slower, more
 downloads):
 

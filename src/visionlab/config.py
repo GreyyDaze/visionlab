@@ -18,6 +18,8 @@ class Settings:
     sd15_model: str = "runwayml/stable-diffusion-v1-5"
     animatediff_adapter: str = "guoyww/animatediff-motion-adapter-v1-5-2"
     vlm_model: str = "HuggingFaceTB/SmolVLM-256M-Instruct"
+    qwen_model: str = "Qwen/Qwen2.5-VL-3B-Instruct"
+    critic_backend: str = os.getenv("VISIONLAB_CRITIC", "smolvlm")
 
     model_dir: Path = Path(
         os.getenv(
@@ -44,6 +46,7 @@ LOCAL_MODEL_REPOS = {
     "lcm_sdxl": "latent-consistency/lcm-lora-sdxl",
     "lcm_sd15": "latent-consistency/lcm-lora-sdv1-5",
     "vlm": "HuggingFaceTB/SmolVLM-256M-Instruct",
+    "qwen": "Qwen/Qwen2.5-VL-3B-Instruct",
 }
 
 

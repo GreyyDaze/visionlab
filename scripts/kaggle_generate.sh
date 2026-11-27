@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p data
 
+export VISIONLAB_CRITIC="${VISIONLAB_CRITIC:-smolvlm}"
 export VISIONLAB_LOW_MEMORY="${VISIONLAB_LOW_MEMORY:-1}"
 export VISIONLAB_VLM_CPU="${VISIONLAB_VLM_CPU:-1}"
 export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"

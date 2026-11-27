@@ -11,7 +11,7 @@ from typing import Any
 from PIL import Image
 
 from ..config import SETTINGS
-from ..critic import score_candidate
+from ..critic import load_critic, score_candidate
 from ..generator import generate_image, generate_sdxl_image, load_generator
 from ..logging_config import logger
 from ..media import atomic_save_image
@@ -65,7 +65,7 @@ def evolve(goal: str, reference: str | Path | None, out: str | Path, *,
     steps = steps or SETTINGS.default_steps
     rng = random.Random(seed)
     pipe, device = load_generator(generator_kind)
-    processor, model, critic_device = load_cached()
+    processor, model, critic_device, critic_ask, critic_ask_two = load_critic()
 
     memory_file = Path(memory_path)
     memory: list[dict[str, Any]] = (
@@ -90,8 +90,10 @@ def evolve(goal: str, reference: str | Path | None, out: str | Path, *,
                                            seed=candidate_seed, size=size)
                 candidate_path = Path(tmp) / f"r{round_index}c{index}.png"
                 atomic_save_image(image, candidate_path)
-                scores = score_candidate(processor, model, critic_device,
-                                         candidate_path, reference_path, goal)
+                scores = score_candidate(
+                    processor, model, critic_device, candidate_path, reference_path, goal,
+                    ask_fn=critic_ask, ask_two_fn=critic_ask_two,
+                )
                 record = {"round": round_index + 1, "prompt": prompt,
                           "seed": candidate_seed, "scores": scores}
                 round_records.append(record)
