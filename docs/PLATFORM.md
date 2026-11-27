@@ -51,7 +51,7 @@ Open `http://localhost:5173` and enter the API token in the top-right field.
 
 ## 6. Kaggle API with Cloudflare Tunnel
 
-Use `deploy/notebooks/kaggle_api_cloudflare.ipynb`. It starts the FastAPI
+Use `deploy/notebooks/visionlab.ipynb` (the only notebook). It starts the FastAPI
 server on Kaggle and a Cloudflare quick tunnel. The tunnel URL changes each
 session; copy it into a local `web/.env.local` as:
 
