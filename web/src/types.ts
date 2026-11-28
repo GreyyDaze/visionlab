@@ -16,6 +16,8 @@ export interface ChainSpec {
 export interface JobStep {
   index: number;
   type: string;
+  title?: string;
+  description?: string;
   status: string;
   output_path: string | null;
   scores: unknown;
@@ -31,6 +33,7 @@ export interface Job {
   id: string;
   goal: string;
   chain: string;
+  model: string;
   status: string;
   error: string | null;
   steps: JobStep[];

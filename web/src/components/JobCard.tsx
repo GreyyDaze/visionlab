@@ -9,37 +9,6 @@ import {
 } from "lucide-react";
 import type { Job, JobStep } from "../types";
 
-const STEP_INFO: Record<string, { title: string; detail: string }> = {
-  generate: {
-    title: "Creating images",
-    detail: "Making several options from your goal, then scoring them to find the best one.",
-  },
-  discover: {
-    title: "Finding a reference",
-    detail: "Searching online videos and picking the most useful visual reference.",
-  },
-  learn: {
-    title: "Learning from the reference",
-    detail: "Reading the style, colors, lighting and motion from your reference.",
-  },
-  remix: {
-    title: "Creating from the concept",
-    detail: "Generating a new image that follows what was learned.",
-  },
-  enhance: {
-    title: "Polishing the image",
-    detail: "Improving the chosen image while keeping its original composition.",
-  },
-  video: {
-    title: "Making the video",
-    detail: "Adding camera movement and rendering a vertical Reel.",
-  },
-  animate: {
-    title: "Animating the subject",
-    detail: "Making the product itself move with AnimateDiff.",
-  },
-};
-
 const STATUS_TEXT: Record<string, string> = {
   queued: "Waiting",
   running: "In progress",
@@ -56,17 +25,17 @@ function StatusIcon({ status }: { status: string }) {
 
 function StepRow({
   step,
+  model,
   open,
   onToggle,
 }: {
   step: JobStep;
+  model: string;
   open: boolean;
   onToggle: () => void;
 }) {
-  const info = STEP_INFO[step.type] || {
-    title: step.type,
-    detail: "Working on this step.",
-  };
+  const title = step.title || step.type;
+  const detail = step.description || "Working on this step.";
 
   return (
     <div className="rounded-lg border border-stone-200/80 bg-white">
@@ -77,7 +46,7 @@ function StepRow({
         <span className="flex min-w-0 items-center gap-2">
           <StatusIcon status={step.status} />
           <span className="truncate text-xs font-medium text-stone-800">
-            {step.index + 1}. {info.title}
+            {step.index + 1}. {title}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
@@ -93,7 +62,8 @@ function StepRow({
 
       {open && (
         <div className="space-y-2 border-t border-stone-100 px-3 py-3 text-[11px] leading-relaxed text-stone-500">
-          <p>{info.detail}</p>
+          <p>{detail}</p>
+          <p>Model: {model}</p>
           {step.output_path && (
             <p className="break-all font-mono text-stone-400">
               Output: {step.output_path}
@@ -199,6 +169,7 @@ export default function JobCard({
           <StepRow
             key={step.index}
             step={step}
+            model={job.model}
             open={openSteps.includes(step.index)}
             onToggle={() => toggle(step.index)}
           />

@@ -17,6 +17,37 @@ from .discover import discover
 from .enhance import enhance
 from .evolve import evolve, learn_concept
 
+STEP_INFO = {
+    "generate": {
+        "title": "Creating images",
+        "description": "Making several options from your goal, then scoring them to find the best one.",
+    },
+    "discover": {
+        "title": "Finding a reference",
+        "description": "Searching online videos and picking the most useful visual reference.",
+    },
+    "learn": {
+        "title": "Learning from the reference",
+        "description": "Reading the style, colors, lighting and motion from your reference.",
+    },
+    "remix": {
+        "title": "Creating from the concept",
+        "description": "Generating a new image that follows what was learned.",
+    },
+    "enhance": {
+        "title": "Polishing the image",
+        "description": "Improving the chosen image while keeping its original composition.",
+    },
+    "video": {
+        "title": "Making the video",
+        "description": "Adding camera movement and rendering a vertical Reel.",
+    },
+    "animate": {
+        "title": "Animating the subject",
+        "description": "Making the product itself move with AnimateDiff.",
+    },
+}
+
 CHAIN_DESCRIPTIONS = {
     "simple-reel": "Generate an image, then make a moving clip with camera motion.",
     "concept-copy": "Learn from a reference video and remix the concept.",

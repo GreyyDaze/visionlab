@@ -3,7 +3,7 @@ import type { Job } from "../types";
 
 export default function HistoryCard({ jobs }: { jobs: Job[] }) {
   return (
-    <section className="card p-5 lg:col-span-2">
+    <section className="card p-5 lg:col-span-3">
       <div className="flex items-center gap-2">
         <div className="grid h-8 w-8 place-items-center rounded-lg bg-teal-50 text-teal-700">
           <History size={17} />

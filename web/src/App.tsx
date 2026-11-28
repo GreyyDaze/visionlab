@@ -159,12 +159,7 @@ export default function App() {
       />
       <main className="min-w-0 flex-1 px-6 py-7 lg:px-9">
         <div className="mx-auto max-w-6xl">
-          <Topbar
-            title={TITLES[page][0]}
-            subtitle={TITLES[page][1]}
-            token={token}
-            onToken={setToken}
-          />
+          <Topbar title={TITLES[page][0]} subtitle={TITLES[page][1]} />
 
           {online === false && (
             <div className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">

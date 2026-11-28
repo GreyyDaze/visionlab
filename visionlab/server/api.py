@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from ..core.config import MODEL_REGISTRY
 from ..core.errors import ValidationError
 from ..core.security import sanitize_text
-from ..pipelines.chains import CHAIN_DESCRIPTIONS
+from ..pipelines.chains import CHAIN_DESCRIPTIONS, STEP_INFO
 from .db import Asset, Job, JobStep, get_session, init_db
 from .rag import add_case, guard_negative, search
 from .service import create_job, recover_stale_jobs, submit_job
@@ -74,6 +74,14 @@ def list_models() -> list[dict]:
     return [{"name": name, **spec} for name, spec in MODEL_REGISTRY.items()]
 
 
+@app.get("/steps", dependencies=[Depends(require_token)])
+def list_steps() -> list[dict]:
+    return [
+        {"type": kind, **info}
+        for kind, info in STEP_INFO.items()
+    ]
+
+
 @app.get("/chains", dependencies=[Depends(require_token)])
 def list_chains() -> list[dict]:
     return [
@@ -115,8 +123,20 @@ def get_job(job_id: str, session: Session = Depends(get_session)) -> dict:
     return {
         "id": job.id, "goal": job.goal, "chain": job.chain, "model": job.model,
         "status": job.status, "error": job.error,
-        "steps": [{"index": step.index, "type": step.type, "status": step.status,
-                   "output_path": step.output_path, "scores": step.scores} for step in steps],
+        "steps": [
+            {
+                "index": step.index,
+                "type": step.type,
+                "status": step.status,
+                "title": STEP_INFO.get(step.type, {}).get("title", step.type),
+                "description": STEP_INFO.get(step.type, {}).get(
+                    "description", "Working on this step."
+                ),
+                "output_path": step.output_path,
+                "scores": step.scores,
+            }
+            for step in steps
+        ],
         "assets": [{"id": asset.id, "kind": asset.kind, "size": asset.size}
                    for asset in assets],
     }
