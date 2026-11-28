@@ -25,6 +25,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("rag-reindex", help="re-embed stored memory cases")
 
+    p = sub.add_parser("render", help="render a designed Reel with Remotion")
+    p.add_argument("--image", required=True)
+    p.add_argument("--title", required=True)
+    p.add_argument("--subtitle", default="Made with visionlab")
+    p.add_argument("--accent", default="#0d9488")
+    p.add_argument("--out", default="data/reel.mp4")
+
     p = sub.add_parser("serve", help="start the dashboard API")
     p.add_argument("--host", default="0.0.0.0")
     p.add_argument("--port", type=int, default=8000)
@@ -170,7 +177,14 @@ def _run_video(args) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
-    if args.command == "rag-reindex":
+    if args.command == "render":
+        from ..core.render import render_reel
+        path = render_reel(
+            args.image, args.out, title=args.title,
+            subtitle=args.subtitle, accent=args.accent,
+        )
+        logger.info("Saved %s", path)
+    elif args.command == "rag-reindex":
         from ..server.db import SESSION_FACTORY
         from ..server.rag import reindex
         with SESSION_FACTORY() as session:

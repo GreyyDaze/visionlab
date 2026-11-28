@@ -65,6 +65,7 @@ visionlab/
   server/       API, Postgres, RAG, storage, jobs, settings
   cli/          command-line interface
 web/            React + Vite + Tailwind dashboard
+render/         Remotion video rendering
 deploy/         Kaggle scripts and notebooks
 tests/unit/     pure logic, no downloads
 tests/integration/  CLI + I/O; model tests opt-in via VISIONLAB_INTEGRATION=1
@@ -84,6 +85,7 @@ security, reliability, efficiency, tests and docs. See
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — module map and boundaries
 - [`docs/KAGGLE.md`](docs/KAGGLE.md) — Kaggle setup
 - [`docs/PLATFORM.md`](docs/PLATFORM.md) — Neon, Supabase Storage, auth, Tailscale
+- [`docs/RENDER.md`](docs/RENDER.md) — Remotion Reel rendering
 
 ## Deploy helpers
 

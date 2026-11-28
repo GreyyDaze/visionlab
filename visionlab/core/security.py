@@ -102,7 +102,8 @@ def retry_call(fn: Callable[[], T], *, attempts: int = 3, base_delay: float = 0.
 
 
 def run_command(command: list[str], *, timeout: int | None = None,
-                error_type: type[VisionLabError] | None = None) -> None:
+                error_type: type[VisionLabError] | None = None,
+                cwd: Path | None = None) -> None:
     """Run a command without a shell, with a timeout and typed errors."""
     if not command or any(not isinstance(part, str) for part in command):
         raise SecurityError("Command must be a non-empty list of strings")
@@ -113,6 +114,7 @@ def run_command(command: list[str], *, timeout: int | None = None,
             check=True,
             shell=False,
             timeout=timeout or SETTINGS.ffmpeg_timeout_s,
+            cwd=str(cwd) if cwd else None,
             capture_output=True,
             text=True,
         )

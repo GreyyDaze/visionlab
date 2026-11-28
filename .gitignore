@@ -14,6 +14,10 @@ data/
 models/
 web/node_modules/
 web/dist/
+render/node_modules/
+render/public/
+render/dist/
+render/out/
 *.pt
 *.safetensors
 *.mp4
