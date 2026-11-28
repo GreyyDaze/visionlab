@@ -104,26 +104,18 @@ def post_job(request: JobRequest, session: Session = Depends(get_session)) -> di
     return {"id": job.id, "status": job.status}
 
 
-@app.get("/jobs", dependencies=[Depends(require_token)])
-def list_jobs(session: Session = Depends(get_session)) -> list[dict]:
-    recover_stale_jobs()
-    jobs = session.scalars(select(Job).order_by(Job.created_at.desc()).limit(100))
-    return [{"id": job.id, "goal": job.goal, "chain": job.chain,
-             "status": job.status, "error": job.error} for job in jobs]
-
-
-@app.get("/jobs/{job_id}", dependencies=[Depends(require_token)])
-def get_job(job_id: str, session: Session = Depends(get_session)) -> dict:
-    job = session.get(Job, job_id)
-    if job is None:
-        raise HTTPException(404, "Job not found")
+def _serialize_job(session: Session, job: Job) -> dict:
     steps = session.scalars(
-        select(JobStep).where(JobStep.job_id == job_id).order_by(JobStep.index)
+        select(JobStep).where(JobStep.job_id == job.id).order_by(JobStep.index)
     ).all()
-    assets = session.scalars(select(Asset).where(Asset.job_id == job_id)).all()
+    assets = session.scalars(select(Asset).where(Asset.job_id == job.id)).all()
     return {
-        "id": job.id, "goal": job.goal, "chain": job.chain, "model": job.model,
-        "status": job.status, "error": job.error,
+        "id": job.id,
+        "goal": job.goal,
+        "chain": job.chain,
+        "model": job.model,
+        "status": job.status,
+        "error": job.error,
         "steps": [
             {
                 "index": step.index,
@@ -138,9 +130,26 @@ def get_job(job_id: str, session: Session = Depends(get_session)) -> dict:
             }
             for step in steps
         ],
-        "assets": [{"id": asset.id, "kind": asset.kind, "size": asset.size}
-                   for asset in assets],
+        "assets": [
+            {"id": asset.id, "kind": asset.kind, "size": asset.size}
+            for asset in assets
+        ],
     }
+
+
+@app.get("/jobs", dependencies=[Depends(require_token)])
+def list_jobs(session: Session = Depends(get_session)) -> list[dict]:
+    recover_stale_jobs()
+    jobs = session.scalars(select(Job).order_by(Job.created_at.desc()).limit(100))
+    return [_serialize_job(session, job) for job in jobs]
+
+
+@app.get("/jobs/{job_id}", dependencies=[Depends(require_token)])
+def get_job(job_id: str, session: Session = Depends(get_session)) -> dict:
+    job = session.get(Job, job_id)
+    if job is None:
+        raise HTTPException(404, "Job not found")
+    return _serialize_job(session, job)
 
 
 @app.post("/uploads/reference", dependencies=[Depends(require_token)])

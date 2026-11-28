@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CheckCircle2,
   ChevronDown,
@@ -88,6 +88,10 @@ export default function JobCard({
   onDownload: (id: number) => void;
 }) {
   const [openSteps, setOpenSteps] = useState<number[]>([]);
+
+  useEffect(() => {
+    if (job) setOpenSteps(job.steps.map((step) => step.index));
+  }, [job?.id, job?.steps.length]);
 
   function toggle(index: number) {
     setOpenSteps((current) =>
