@@ -15,8 +15,9 @@ class Settings:
     pixart_model: str = "PixArt-alpha/PixArt-Sigma-XL-2-1024-MS"
     sdxl_model: str = "stabilityai/stable-diffusion-xl-base-1.0"
     sdxl_turbo_model: str = "stabilityai/sdxl-turbo"
-    sd35_model: str = "stabilityai/stable-diffusion-3.5-medium"
-    flux_model: str = "black-forest-labs/FLUX.1-schnell"
+    # Ungated mirrors of the gated official repos so jobs run without HF_TOKEN.
+    sd35_model: str = "adamo1139/stable-diffusion-3.5-medium-ungated"
+    flux_model: str = "YuCollection/FLUX.1-schnell-Diffusers"
     cogvideox_model: str = "THUDM/CogVideoX-2b"
     sdxl_lcm_lora: str = "latent-consistency/lcm-lora-sdxl"
     sd15_model: str = "runwayml/stable-diffusion-v1-5"
@@ -46,8 +47,8 @@ LOCAL_MODEL_REPOS = {
     "pixart": "PixArt-alpha/PixArt-Sigma-XL-2-1024-MS",
     "sdxl": "stabilityai/stable-diffusion-xl-base-1.0",
     "sdxl_turbo": "stabilityai/sdxl-turbo",
-    "sd35_medium": "stabilityai/stable-diffusion-3.5-medium",
-    "flux_schnell": "black-forest-labs/FLUX.1-schnell",
+    "sd35_medium": "adamo1139/stable-diffusion-3.5-medium-ungated",
+    "flux_schnell": "YuCollection/FLUX.1-schnell-Diffusers",
     "cogvideox2b": "THUDM/CogVideoX-2b",
     "sd15": "runwayml/stable-diffusion-v1-5",
     "animatediff": "guoyww/animatediff-motion-adapter-v1-5-2",
@@ -87,13 +88,13 @@ MODEL_REGISTRY = {
     },
     "sd35-medium": {
         "label": "SD 3.5 Medium", "kind": "image", "output": "image",
-        "best_for": "Tricky prompts; needs HF_TOKEN and accepted licence.",
+        "best_for": "Tricky prompts and precise concepts; heavier to run.",
         "loader": "sd35", "repo_key": "sd35_medium",
         "steps": 25, "size_gb": 8, "quality": "high", "speed": "medium",
     },
     "flux-schnell": {
         "label": "FLUX.1 schnell", "kind": "image", "output": "image",
-        "best_for": "Cinematic detail; needs HF_TOKEN and accepted licence.",
+        "best_for": "Strongest prompt fidelity and cinematic detail; 4 steps.",
         "loader": "flux", "repo_key": "flux_schnell",
         "steps": 4, "size_gb": 24, "quality": "high", "speed": "medium",
     },

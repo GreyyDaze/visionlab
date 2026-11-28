@@ -42,7 +42,7 @@ export default function App() {
   const [chains, setChains] = useState<ChainSpec[]>([]);
   const [models, setModels] = useState<ModelSpec[]>([]);
   const [chain, setChain] = useState("image-only");
-  const [model, setModel] = useState("sdxl-lcm");
+  const [model, setModel] = useState("sd35-medium");
   const [reference, setReference] = useState<File | null>(null);
   const [apiBusy, setApiBusy] = useState(0);
   const [online, setOnline] = useState<boolean | null>(null);
@@ -104,8 +104,8 @@ export default function App() {
     const preferredKind = value === "motion-reel" ? "video" : "image";
     const options = models.filter((item) => item.kind === preferredKind);
     const preferred =
+      options.find((item) => item.name === "sd35-medium") ??
       options.find((item) => item.name === "sdxl-lcm") ??
-      options.find((item) => item.name === "pixart") ??
       options[0];
     if (preferred) setModel(preferred.name);
   }
