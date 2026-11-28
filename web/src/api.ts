@@ -1,14 +1,6 @@
 const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
-export interface Job {
-  id: string;
-  goal: string;
-  chain: string;
-  status: string;
-  error: string | null;
-  steps: { index: number; type: string; status: string; output_path: string | null; scores: unknown }[];
-  assets: { id: number; kind: string; size: number }[];
-}
+import type { Job } from "./types";
 
 function headers(token: string): HeadersInit {
   return { Authorization: `Bearer ${token}` };
