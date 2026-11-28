@@ -1,4 +1,5 @@
 import { ChevronDown, Sparkles, UploadCloud, WandSparkles } from "lucide-react";
+import InfoTip from "./InfoTip";
 import type { ChainSpec, ModelSpec } from "../types";
 
 export default function GenerateCard({
@@ -69,8 +70,9 @@ export default function GenerateCard({
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-stone-600">
+            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-stone-600">
               Chain
+              {selectedChain && <InfoTip text={selectedChain.best_for} />}
             </label>
             <div className="relative">
               <select
@@ -108,8 +110,9 @@ export default function GenerateCard({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-stone-600">
+            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-stone-600">
               Model
+              {selectedModel && <InfoTip text={selectedModel.best_for} />}
             </label>
             <div className="relative">
               <select
@@ -143,7 +146,7 @@ export default function GenerateCard({
             </div>
             <p className="mt-1 text-[11px] capitalize text-stone-400">
               {selectedModel
-                ? `${selectedModel.label} · ${selectedModel.output} · ${selectedModel.quality} quality · ${selectedModel.speed} · ~${selectedModel.size_gb} GB`
+                ? `${selectedModel.label} · ${selectedModel.output} · ${selectedModel.quality} quality · ${selectedModel.speed} · ~${selectedModel.size_gb} GB · ${selectedModel.best_for}`
                 : "Loading model info…"}
             </p>
           </div>

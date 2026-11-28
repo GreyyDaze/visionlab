@@ -52,30 +52,37 @@ CHAIN_DESCRIPTIONS = {
     "image-only": {
         "label": "Image only", "output": "image",
         "description": "Generate several images and keep the best one. No video.",
+        "best_for": "When you just need a polished still image.",
     },
     "image-polish": {
         "label": "Image + polish", "output": "image",
         "description": "Generate an image, then enhance that exact image. No video.",
+        "best_for": "When the first image is good but needs detail cleanup.",
     },
     "simple-reel": {
         "label": "Simple Reel", "output": "video",
         "description": "Generate an image, then make a moving clip with camera motion.",
+        "best_for": "One product image turned into a quick social clip.",
     },
     "concept-copy": {
         "label": "Concept Copy", "output": "video",
         "description": "Learn from a reference video and remix the concept.",
+        "best_for": "When you want to mimic a reference video's look.",
     },
     "quality-polish": {
         "label": "Quality Polish", "output": "video",
         "description": "Generate a still, enhance that exact image, then make a Reel.",
+        "best_for": "Highest-quality still before making the video.",
     },
     "best-concept": {
         "label": "Best Concept", "output": "video",
         "description": "Find a reference online, learn, generate, polish, and animate.",
+        "best_for": "When you want online inspiration remixed into a video.",
     },
     "motion-reel": {
         "label": "Motion Reel", "output": "video",
         "description": "Generate an image, then animate the subject with AnimateDiff.",
+        "best_for": "When the product itself must move.",
     },
 }
 

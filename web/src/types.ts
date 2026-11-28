@@ -2,6 +2,7 @@ export interface ModelSpec {
   name: string;
   label: string;
   output: string;
+  best_for: string;
   kind: string;
   loader: string;
   steps: number;
@@ -14,6 +15,7 @@ export interface ChainSpec {
   name: string;
   label: string;
   output: string;
+  best_for: string;
   description: string;
 }
 

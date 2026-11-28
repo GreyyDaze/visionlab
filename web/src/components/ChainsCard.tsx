@@ -1,5 +1,6 @@
 import { ArrowRight, Workflow } from "lucide-react";
 import type { ChainSpec } from "../types";
+import InfoTip from "./InfoTip";
 import type { Page } from "./Sidebar";
 
 export default function ChainsCard({
@@ -28,8 +29,9 @@ export default function ChainsCard({
             className="rounded-xl border border-stone-200 p-4 transition hover:border-teal-300"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-semibold text-stone-800">
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-stone-800">
                 {recipe.label}
+                <InfoTip text={recipe.best_for} />
               </span>
               <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-medium capitalize text-stone-600">
                 {recipe.output}

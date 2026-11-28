@@ -59,33 +59,39 @@ LOCAL_MODEL_REPOS = {
 MODEL_REGISTRY = {
     "pixart": {
         "label": "PixArt Sigma", "kind": "image", "output": "image",
+        "best_for": "Lightweight 1024px product stills on smaller GPUs.",
         "loader": "pixart", "repo_key": "pixart",
         "steps": 25, "size_gb": 3, "quality": "good", "speed": "medium",
     },
     "sdxl-lcm": {
         "label": "SDXL + LCM", "kind": "image", "output": "image",
+        "best_for": "Best all-round quality with fast 4–8 step generation.",
         "loader": "sdxl", "repo_key": "sdxl",
         "lora_key": "lcm_sdxl", "steps": 6, "size_gb": 7,
         "quality": "high", "speed": "fast",
     },
     "sdxl-turbo": {
         "label": "SDXL Turbo", "kind": "image", "output": "image",
+        "best_for": "Quick drafts and previews; not for final quality.",
         "loader": "sdxl-turbo", "repo_key": "sdxl_turbo",
         "steps": 1, "size_gb": 7, "quality": "draft", "speed": "very-fast",
     },
     "animate-sd15": {
         "label": "AnimateDiff", "kind": "video", "output": "video",
+        "best_for": "Cheap subject motion; output is low resolution.",
         "loader": "animate", "repo_key": "sd15",
         "adapter_key": "animatediff", "steps": 20, "size_gb": 4,
         "quality": "draft", "speed": "medium",
     },
     "sd35-medium": {
         "label": "SD 3.5 Medium", "kind": "image", "output": "image",
+        "best_for": "Tricky prompts and precise concepts; heavier to run.",
         "loader": "sd35", "repo_key": "sd35_medium",
         "steps": 25, "size_gb": 8, "quality": "high", "speed": "medium",
     },
     "cogvideox-2b": {
         "label": "CogVideoX 2B", "kind": "video", "output": "video",
+        "best_for": "Smoother, higher-quality motion; slower to render.",
         "loader": "cogvideo", "repo_key": "cogvideox2b",
         "steps": 50, "size_gb": 5, "quality": "good", "speed": "slow",
     },
