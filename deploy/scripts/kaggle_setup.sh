@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 # Kaggle ships a torchaudio built for a different CUDA version than our pinned
 # torch. transformers imports it eagerly, so remove it; visionlab needs no audio.
 python -m pip uninstall -y torchaudio || true
