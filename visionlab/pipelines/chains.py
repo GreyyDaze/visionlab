@@ -12,6 +12,7 @@ from ..core.errors import ValidationError
 from ..core.generator import generate_animation, generate_cogvideo, load_generator
 from ..core.logging_config import logger
 from ..core.media import concat_clips, encode_frames, make_clip
+from ..core.prompts import compact_prompt
 from ..core.security import atomic_write_bytes, validate_output_path
 from .discover import discover
 from .enhance import enhance
@@ -220,7 +221,7 @@ def run_chain(name: str, goal: str, *, reference: str | None = None,
             ))}
         elif step_type == "animate":
             result = {"video": str(_animate(
-                goal, out.with_suffix(".mp4"), model=model,
+                compact_prompt(goal), out.with_suffix(".mp4"), model=model,
                 frames=16, steps=steps or 20,
                 size=min(size, 512), fps=8, seed=seed,
             ))}

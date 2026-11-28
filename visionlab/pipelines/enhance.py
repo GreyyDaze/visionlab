@@ -9,7 +9,8 @@ from PIL import Image
 from ..core.generator import enhance_image, load_img2img
 from ..core.logging_config import logger
 from ..core.media import atomic_save_image
-from ..core.security import sanitize_text, validate_media_path, validate_output_path
+from ..core.prompts import compact_prompt
+from ..core.security import validate_media_path, validate_output_path
 
 
 def enhance(image: str | Path, goal: str, out: str | Path, *,
@@ -18,7 +19,8 @@ def enhance(image: str | Path, goal: str, out: str | Path, *,
     """Polish an existing image while keeping its composition."""
     source = validate_media_path(image, images_only=True)
     target = validate_output_path(out)
-    prompt = sanitize_text(goal)
+    # SDXL's CLIP encoder stops at 77 tokens; keep the scene description.
+    prompt = compact_prompt(goal)
     pipe, device = load_img2img()
     with Image.open(source) as handle:
         original = handle.convert("RGB")
