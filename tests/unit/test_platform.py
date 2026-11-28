@@ -21,6 +21,13 @@ class TestRAG(unittest.TestCase):
         self.assertTrue(literal.endswith("]"))
 
 
+class TestSettings(unittest.TestCase):
+    def test_env_strips_quotes(self):
+        from visionlab.server.settings import _env
+        with patch.dict(os.environ, {"VISIONLAB_TEST_VALUE": '"https://example.com"'}):
+            self.assertEqual(_env("VISIONLAB_TEST_VALUE"), "https://example.com")
+
+
 class TestDatabase(unittest.TestCase):
     def test_tables(self):
         expected = {"jobs", "job_steps", "assets", "concepts",
