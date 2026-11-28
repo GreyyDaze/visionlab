@@ -7,7 +7,7 @@ from typing import Any
 
 from sqlalchemy import select
 
-from ..logging_config import logger
+from ..core.logging_config import logger
 from .db import Job, JobStep, SESSION_FACTORY
 
 

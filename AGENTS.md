@@ -3,6 +3,30 @@
 These rules apply to every change in this repository. They are the source of
 truth for structure, code quality, security, and testing.
 
+## 0. Main goal (non-negotiable)
+
+**Turn a short goal text, with an optional reference image or video, into the
+best possible product image and video — automatically — and make the result
+usable by any person without technical setup.**
+
+A change is acceptable only if it keeps this chain working end to end:
+
+```
+goal (or reference) → generate candidates → score and keep the best
+→ optional enhance → image or video → visible progress → download → history
+```
+
+For users this means, without exception:
+
+- one clear "Generate" action, not a set of technical choices
+- live, plain-English progress while work is happening
+- an output file they can immediately download
+- results and history that survive a restart
+- a clear message when the worker is offline, never a raw error page
+
+Never trade these away for internal convenience. Model choices, speed settings
+and deployment details serve this goal; they are not the goal itself.
+
 ## 1. Naming and layout
 
 - Project directory: `visionlab`; Python package: `visionlab/` at the repo root.
