@@ -26,18 +26,27 @@ function headers(token: string): HeadersInit {
   return { Authorization: `Bearer ${token}` };
 }
 
+function emit(name: string): void {
+  window.dispatchEvent(new Event(name));
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
+  emit("visionlab:api-start");
   try {
-    response = await fetch(`${base()}${path}`, init);
-  } catch {
-    throw new Error(OFFLINE);
+    let response: Response;
+    try {
+      response = await fetch(`${base()}${path}`, init);
+    } catch {
+      throw new Error(OFFLINE);
+    }
+    const type = response.headers.get("content-type") || "";
+    if (!response.ok || !type.includes("application/json")) {
+      throw new Error(OFFLINE);
+    }
+    return await response.json();
+  } finally {
+    emit("visionlab:api-end");
   }
-  const type = response.headers.get("content-type") || "";
-  if (!response.ok || !type.includes("application/json")) {
-    throw new Error(OFFLINE);
-  }
-  return response.json();
 }
 
 export async function checkHealth(): Promise<boolean> {
@@ -100,24 +109,29 @@ export async function deleteAsset(token: string, id: number): Promise<void> {
 }
 
 export async function downloadAsset(token: string, id: number): Promise<void> {
-  let response: Response;
+  emit("visionlab:api-start");
   try {
-    response = await fetch(`${base()}/assets/${id}/download`, {
-      headers: headers(token),
-    });
-  } catch {
-    throw new Error(OFFLINE);
+    let response: Response;
+    try {
+      response = await fetch(`${base()}/assets/${id}/download`, {
+        headers: headers(token),
+      });
+    } catch {
+      throw new Error(OFFLINE);
+    }
+    const type = response.headers.get("content-type") || "";
+    if (!response.ok || type.includes("text/html")) {
+      throw new Error(OFFLINE);
+    }
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `asset-${id}`;
+    link.click();
+    URL.revokeObjectURL(url);
+  } finally {
+    emit("visionlab:api-end");
   }
-  const type = response.headers.get("content-type") || "";
-  if (!response.ok || type.includes("text/html")) {
-    throw new Error(OFFLINE);
-  }
-  const url = URL.createObjectURL(await response.blob());
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `asset-${id}`;
-  link.click();
-  URL.revokeObjectURL(url);
 }
 
 export async function searchMemory(token: string, q: string): Promise<unknown[]> {

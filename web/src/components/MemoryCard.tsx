@@ -1,15 +1,17 @@
-import { Brain, Search } from "lucide-react";
+import { Brain, Loader2, Search } from "lucide-react";
 
 export default function MemoryCard({
   query,
   setQuery,
   onSearch,
   results,
+  busy,
 }: {
   query: string;
   setQuery: (value: string) => void;
   onSearch: () => void;
   results: unknown[];
+  busy: boolean;
 }) {
   return (
     <section className="card p-5 lg:col-span-3">
@@ -31,8 +33,8 @@ export default function MemoryCard({
           placeholder="Search learned cases"
         />
         <button onClick={onSearch} className="btn-soft shrink-0">
-          <Search size={15} />
-          Search
+          {busy ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
+          {busy ? "Searching" : "Search"}
         </button>
       </div>
 

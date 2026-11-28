@@ -1,4 +1,4 @@
-import { ChevronDown, Sparkles, UploadCloud, WandSparkles } from "lucide-react";
+import { ChevronDown, Loader2, Sparkles, UploadCloud, WandSparkles } from "lucide-react";
 import InfoTip from "./InfoTip";
 import type { ChainSpec, ModelSpec } from "../types";
 
@@ -169,8 +169,8 @@ export default function GenerateCard({
             onClick={onGenerate}
             disabled={busy || !tokenReady}
           >
-            <Sparkles size={16} />
-            {busy ? "Generating…" : "Generate"}
+            {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+            {busy ? "Working…" : "Generate"}
           </button>
           {error && <span className="text-xs text-rose-600">{error}</span>}
         </div>

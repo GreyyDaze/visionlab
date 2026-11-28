@@ -44,6 +44,7 @@ export default function App() {
   const [chain, setChain] = useState("image-only");
   const [model, setModel] = useState("pixart");
   const [reference, setReference] = useState<File | null>(null);
+  const [apiBusy, setApiBusy] = useState(0);
   const [online, setOnline] = useState<boolean | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [current, setCurrent] = useState<Job | null>(null);
@@ -55,6 +56,17 @@ export default function App() {
   useEffect(() => {
     sessionStorage.setItem("token", token);
   }, [token]);
+
+  useEffect(() => {
+    const start = () => setApiBusy((value) => value + 1);
+    const end = () => setApiBusy((value) => Math.max(0, value - 1));
+    window.addEventListener("visionlab:api-start", start);
+    window.addEventListener("visionlab:api-end", end);
+    return () => {
+      window.removeEventListener("visionlab:api-start", start);
+      window.removeEventListener("visionlab:api-end", end);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -160,7 +172,7 @@ export default function App() {
     reference,
     setReference,
     onGenerate: start,
-    busy: current?.status === "queued" || current?.status === "running",
+    busy: current?.status === "queued" || current?.status === "running" || apiBusy > 0,
     error,
     tokenReady: Boolean(token),
   };
@@ -169,10 +181,16 @@ export default function App() {
     setQuery,
     onSearch: search,
     results,
+    busy: apiBusy > 0,
   };
 
   return (
     <div className="flex min-h-screen">
+      {apiBusy > 0 && (
+        <div className="fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-teal-100">
+          <div className="h-full w-1/3 animate-pulse bg-teal-600" />
+        </div>
+      )}
       <Sidebar
         active={page}
         onNavigate={setPage}

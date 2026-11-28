@@ -25,7 +25,9 @@ def upload_file(path: Path, key: str) -> str:
     """Upload a local file and return its storage key."""
     try:
         _client().storage.from_(SETTINGS.storage_bucket).upload(
-            key, str(path), {"upsert": True, "content-type": "application/octet-stream"}
+            key,
+            str(path),
+            {"upsert": "true", "content-type": "application/octet-stream"},
         )
     except Exception as exc:
         raise StorageError(f"Upload failed for {key}: {exc}") from exc
