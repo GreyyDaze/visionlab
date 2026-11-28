@@ -49,14 +49,39 @@ STEP_INFO = {
 }
 
 CHAIN_DESCRIPTIONS = {
-    "simple-reel": "Generate an image, then make a moving clip with camera motion.",
-    "concept-copy": "Learn from a reference video and remix the concept.",
-    "quality-polish": "Generate a still, enhance that exact image, then make a Reel.",
-    "best-concept": "Find a reference online, learn, generate, polish, and animate.",
-    "motion-reel": "Generate an image, then animate the subject with AnimateDiff.",
+    "image-only": {
+        "label": "Image only", "output": "image",
+        "description": "Generate several images and keep the best one. No video.",
+    },
+    "image-polish": {
+        "label": "Image + polish", "output": "image",
+        "description": "Generate an image, then enhance that exact image. No video.",
+    },
+    "simple-reel": {
+        "label": "Simple Reel", "output": "video",
+        "description": "Generate an image, then make a moving clip with camera motion.",
+    },
+    "concept-copy": {
+        "label": "Concept Copy", "output": "video",
+        "description": "Learn from a reference video and remix the concept.",
+    },
+    "quality-polish": {
+        "label": "Quality Polish", "output": "video",
+        "description": "Generate a still, enhance that exact image, then make a Reel.",
+    },
+    "best-concept": {
+        "label": "Best Concept", "output": "video",
+        "description": "Find a reference online, learn, generate, polish, and animate.",
+    },
+    "motion-reel": {
+        "label": "Motion Reel", "output": "video",
+        "description": "Generate an image, then animate the subject with AnimateDiff.",
+    },
 }
 
 CHAINS = {
+    "image-only": [{"type": "generate"}],
+    "image-polish": [{"type": "generate"}, {"type": "enhance"}],
     "simple-reel": [{"type": "generate"}, {"type": "video"}],
     "concept-copy": [{"type": "learn"}, {"type": "remix"}, {"type": "video"}],
     "quality-polish": [{"type": "generate"}, {"type": "enhance"}, {"type": "video"}],

@@ -39,7 +39,7 @@ export default function App() {
   );
   const [chains, setChains] = useState<ChainSpec[]>([]);
   const [models, setModels] = useState<ModelSpec[]>([]);
-  const [chain, setChain] = useState("simple-reel");
+  const [chain, setChain] = useState("image-only");
   const [model, setModel] = useState("pixart");
   const [reference, setReference] = useState<File | null>(null);
   const [online, setOnline] = useState<boolean | null>(null);

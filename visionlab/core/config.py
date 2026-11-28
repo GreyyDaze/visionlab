@@ -54,20 +54,24 @@ LOCAL_MODEL_REPOS = {
 
 MODEL_REGISTRY = {
     "pixart": {
-        "kind": "image", "loader": "pixart", "repo_key": "pixart",
+        "label": "PixArt Sigma", "kind": "image", "output": "image",
+        "loader": "pixart", "repo_key": "pixart",
         "steps": 25, "size_gb": 3, "quality": "good", "speed": "medium",
     },
     "sdxl-lcm": {
-        "kind": "image", "loader": "sdxl", "repo_key": "sdxl",
+        "label": "SDXL + LCM", "kind": "image", "output": "image",
+        "loader": "sdxl", "repo_key": "sdxl",
         "lora_key": "lcm_sdxl", "steps": 6, "size_gb": 7,
         "quality": "high", "speed": "fast",
     },
     "sdxl-turbo": {
-        "kind": "image", "loader": "sdxl-turbo", "repo_key": "sdxl_turbo",
+        "label": "SDXL Turbo", "kind": "image", "output": "image",
+        "loader": "sdxl-turbo", "repo_key": "sdxl_turbo",
         "steps": 1, "size_gb": 7, "quality": "draft", "speed": "very-fast",
     },
     "animate-sd15": {
-        "kind": "video", "loader": "animate", "repo_key": "sd15",
+        "label": "AnimateDiff", "kind": "video", "output": "video",
+        "loader": "animate", "repo_key": "sd15",
         "adapter_key": "animatediff", "steps": 20, "size_gb": 4,
         "quality": "draft", "speed": "medium",
     },

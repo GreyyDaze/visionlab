@@ -77,7 +77,7 @@ export default function GenerateCard({
             >
               {chains.map((item) => (
                 <option key={item.name} value={item.name}>
-                  {item.name}
+                  {item.label} ({item.output})
                 </option>
               ))}
             </select>
@@ -99,7 +99,7 @@ export default function GenerateCard({
                 <optgroup label="Image models">
                   {imageModels.map((item) => (
                     <option key={item.name} value={item.name}>
-                      {item.name}
+                      {item.label}
                     </option>
                   ))}
                 </optgroup>
@@ -108,7 +108,7 @@ export default function GenerateCard({
                 <optgroup label="Video models">
                   {videoModels.map((item) => (
                     <option key={item.name} value={item.name}>
-                      {item.name}
+                      {item.label}
                     </option>
                   ))}
                 </optgroup>
@@ -116,7 +116,7 @@ export default function GenerateCard({
             </select>
             <p className="mt-1 text-[11px] capitalize text-stone-400">
               {selectedModel
-                ? `${selectedModel.kind} · ${selectedModel.quality} quality · ${selectedModel.speed} · ~${selectedModel.size_gb} GB`
+                ? `${selectedModel.label} · ${selectedModel.output} · ${selectedModel.quality} quality · ${selectedModel.speed} · ~${selectedModel.size_gb} GB`
                 : "Loading model info…"}
             </p>
           </div>

@@ -85,8 +85,8 @@ def list_steps() -> list[dict]:
 @app.get("/chains", dependencies=[Depends(require_token)])
 def list_chains() -> list[dict]:
     return [
-        {"name": name, "description": description}
-        for name, description in CHAIN_DESCRIPTIONS.items()
+        {"name": name, **info}
+        for name, info in CHAIN_DESCRIPTIONS.items()
     ]
 
 

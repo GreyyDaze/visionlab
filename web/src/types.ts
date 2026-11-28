@@ -1,5 +1,7 @@
 export interface ModelSpec {
   name: string;
+  label: string;
+  output: string;
   kind: string;
   loader: string;
   steps: number;
@@ -10,6 +12,8 @@ export interface ModelSpec {
 
 export interface ChainSpec {
   name: string;
+  label: string;
+  output: string;
   description: string;
 }
 

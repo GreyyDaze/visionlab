@@ -23,8 +23,8 @@ class TestModelRegistry(unittest.TestCase):
 
 class TestChains(unittest.TestCase):
     def test_recipes(self):
-        for name in ("simple-reel", "concept-copy", "quality-polish",
-                     "best-concept", "motion-reel"):
+        for name in ("image-only", "image-polish", "simple-reel",
+                     "concept-copy", "quality-polish", "best-concept", "motion-reel"):
             self.assertTrue(CHAINS[name])
 
     def test_state_round_trip(self):
