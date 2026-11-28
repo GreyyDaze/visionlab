@@ -87,13 +87,13 @@ MODEL_REGISTRY = {
     },
     "sd35-medium": {
         "label": "SD 3.5 Medium", "kind": "image", "output": "image",
-        "best_for": "Tricky prompts and precise concepts; heavier to run.",
+        "best_for": "Tricky prompts; needs HF_TOKEN and accepted licence.",
         "loader": "sd35", "repo_key": "sd35_medium",
         "steps": 25, "size_gb": 8, "quality": "high", "speed": "medium",
     },
     "flux-schnell": {
         "label": "FLUX.1 schnell", "kind": "image", "output": "image",
-        "best_for": "Strongest prompt fidelity and cinematic detail; 4 steps.",
+        "best_for": "Cinematic detail; needs HF_TOKEN and accepted licence.",
         "loader": "flux", "repo_key": "flux_schnell",
         "steps": 4, "size_gb": 24, "quality": "high", "speed": "medium",
     },

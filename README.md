@@ -104,13 +104,15 @@ VISIONLAB_INTEGRATION=1 python -m unittest discover -s tests -v
 
 ## Default quality
 
-Dashboard jobs default to **SD 3.5 Medium at 1024px, 25 steps, 3 candidates,
-2 rounds**. Its T5 text encoder reads long, detailed prompts without the
-77-token truncation that limits SDXL. **FLUX.1 schnell** is available as a
-fourth option for the strongest cinematic detail at 4 steps. SDXL + LCM stays
-the fast option at 8 steps; PixArt and video models use their registered step
-counts at 768px. Candidate scoring uses Qwen2.5-VL by default; set
+Dashboard jobs default to **SDXL + LCM at 1024px, 8 steps, 3 candidates,
+2 rounds**. Prompts are compacted to survive CLIP's 77-token limit and style
+hints preserve detail. Candidate scoring uses Qwen2.5-VL by default; set
 `VISIONLAB_CRITIC=smolvlm` for a faster but weaker critic.
+
+SD 3.5 Medium and FLUX.1 schnell are gated on Hugging Face. To use them,
+accept the model licence on huggingface.co and add `HF_TOKEN` to Kaggle
+Secrets (the notebook loads it automatically). PixArt and video models use
+their registered step counts at 768px.
 
 ## Quality/size tradeoff
 

@@ -93,7 +93,14 @@ def load_generator(kind: str = "pixart"):
         else:
             raise ModelError(f"Unknown generator: {kind}")
     except Exception as exc:
-        raise ModelError(f"Failed to load {kind} generator: {exc}") from exc
+        message = str(exc)
+        if "gated repo" in message or " 401 " in message or "restricted" in message:
+            raise ModelError(
+                f"{kind} requires Hugging Face access. Accept the model licence on "
+                "huggingface.co, add HF_TOKEN to Kaggle Secrets, then restart the "
+                "kernel. Pick SDXL + LCM to run without a token."
+            ) from exc
+        raise ModelError(f"Failed to load {kind} generator: {message}") from exc
 
     _apply_memory_policy(pipe, device, large=kind in ("sd35", "flux"))
     logger.info("Loaded %s generator on %s (%s)", kind, device, dtype)
