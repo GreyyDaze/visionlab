@@ -69,6 +69,12 @@ def health() -> dict:
     return {"status": "ok"}
 
 
+@app.get("/version")
+def version() -> dict:
+    from ..version import version_info
+    return version_info()
+
+
 @app.get("/models", dependencies=[Depends(require_token)])
 def list_models() -> list[dict]:
     return [{"name": name, **spec} for name, spec in MODEL_REGISTRY.items()]

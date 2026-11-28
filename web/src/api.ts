@@ -49,6 +49,18 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 }
 
+export async function getVersion(): Promise<{ version: string; commit: string }> {
+  try {
+    const response = await fetch(`${base()}/version`);
+    if (!response.ok || !(response.headers.get("content-type") || "").includes("json")) {
+      return { version: "?", commit: "unknown" };
+    }
+    return await response.json();
+  } catch {
+    return { version: "?", commit: "unknown" };
+  }
+}
+
 export async function checkHealth(): Promise<boolean> {
   try {
     const response = await fetch(`${base()}/health`);

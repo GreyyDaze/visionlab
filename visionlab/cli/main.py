@@ -23,6 +23,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="visionlab", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
 
+    p = sub.add_parser("version", help="print the version and git commit of this checkout")
+
     p = sub.add_parser("rag-reindex", help="re-embed stored memory cases")
 
     p = sub.add_parser("render", help="render a designed Reel with Remotion")
@@ -192,7 +194,11 @@ def _run_video(args) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
-    if args.command == "render":
+    if args.command == "version":
+        from ..version import version_info
+        info = version_info()
+        print(f"visionlab {info['version']} ({info['commit']})")
+    elif args.command == "render":
         from ..core.render import render_reel
         path = render_reel(
             args.image, args.out, title=args.title,

@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle2, KeyRound, Link2, Server, XCircle } from "lucide-react";
-import { clearWorkerUrl, getWorkerUrl, setWorkerUrl } from "../api";
+import { clearWorkerUrl, getVersion, getWorkerUrl, setWorkerUrl } from "../api";
 
 export default function SettingsPage({
   token,
@@ -14,6 +14,11 @@ export default function SettingsPage({
   onSaved: () => void;
 }) {
   const [url, setUrl] = useState(getWorkerUrl());
+  const [build, setBuild] = useState("checking…");
+
+  useEffect(() => {
+    getVersion().then((value) => setBuild(`${value.version} (${value.commit})`));
+  }, [online]);
 
   function save() {
     setWorkerUrl(url);
@@ -52,6 +57,9 @@ export default function SettingsPage({
             {online === true
               ? "The dashboard can reach the API."
               : "Start the Kaggle notebook, then paste its new tunnel URL below."}
+          </p>
+          <p className="mt-2 font-mono text-[11px] text-stone-400">
+            Worker build: {build}
           </p>
         </div>
 
