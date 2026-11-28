@@ -146,6 +146,7 @@ def run_chain(name: str, goal: str, *, reference: str | None = None,
               candidates: int = 2, rounds: int = 1,
               strength: float = 0.3, motion: str = "zoom-in",
               on_step: Callable[[int, str, str, dict[str, Any] | None], None] | None = None,
+              on_candidate: Callable[[int, int], None] | None = None,
               ) -> dict[str, Any]:
     """Run a named chain, skipping steps already recorded in its state file."""
     if name not in CHAINS:
@@ -178,7 +179,7 @@ def run_chain(name: str, goal: str, *, reference: str | None = None,
                 goal, context.get("reference"), out.with_suffix(".png"),
                 generator_kind=spec["loader"], size=size,
                 steps=steps or spec["steps"], candidates=candidates,
-                rounds=rounds, seed=seed,
+                rounds=rounds, seed=seed, on_candidate=on_candidate,
             )
             result = {"image": str(out.with_suffix(".png")), "report": report}
         elif step_type == "discover":
@@ -197,7 +198,7 @@ def run_chain(name: str, goal: str, *, reference: str | None = None,
                 prompt, context.get("reference"), out.with_suffix(".png"),
                 generator_kind=spec["loader"], size=size,
                 steps=steps or spec["steps"], candidates=candidates,
-                rounds=rounds, seed=seed,
+                rounds=rounds, seed=seed, on_candidate=on_candidate,
             )
             result = {"image": str(out.with_suffix(".png")), "report": report}
         elif step_type == "enhance":

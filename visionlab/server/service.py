@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
 
 from sqlalchemy import select
@@ -91,6 +92,13 @@ def _run_job(job_id: str) -> None:
                     ))
                 session.commit()
 
+        def on_candidate(round_no, candidate_no):
+            job.updated_at = datetime.now(timezone.utc)
+            session.commit()
+            logger.info(
+                "Job %s: round %d candidate %d scored", job.id[:8], round_no, candidate_no
+            )
+
         try:
             from ..pipelines.chains import run_chain
 
@@ -105,7 +113,7 @@ def _run_job(job_id: str) -> None:
                 out_dir=str(SETTINGS.data_dir), model=job.model,
                 size=render_size, steps=step_count,
                 candidates=3, rounds=2,
-                on_step=on_step,
+                on_step=on_step, on_candidate=on_candidate,
             )
             add_case(session, f"{job.goal} :: {context}", verified=True)
             job.status = "done"

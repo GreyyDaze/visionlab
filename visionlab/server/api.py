@@ -146,6 +146,7 @@ def list_jobs(session: Session = Depends(get_session)) -> list[dict]:
 
 @app.get("/jobs/{job_id}", dependencies=[Depends(require_token)])
 def get_job(job_id: str, session: Session = Depends(get_session)) -> dict:
+    recover_stale_jobs()
     job = session.get(Job, job_id)
     if job is None:
         raise HTTPException(404, "Job not found")

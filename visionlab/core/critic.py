@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from PIL import Image
+
 from .config import SETTINGS
 from .logging_config import logger
 from .motion import clarity_score
@@ -23,6 +25,13 @@ def load_critic():
         return processor, model, device, qwen_ask, qwen_ask_two
     processor, model, device = load_cached()
     return processor, model, device, ask, ask_two_images
+
+
+def _small(image: Any, max_side: int = 384) -> Image.Image:
+    """Shrink images before CPU VLM scoring; full-size images stall for hours."""
+    img = image.convert("RGB") if isinstance(image, Image.Image) else Image.open(str(image)).convert("RGB")
+    img.thumbnail((max_side, max_side))
+    return img
 
 
 def _ratings(answer: str, count: int) -> list[float]:
@@ -47,7 +56,7 @@ def score_candidate(processor, model, device, candidate, reference, goal: str,
             "Reply with ONLY a single integer from 1 to 10. No words, no explanation."
         )
         answer = sanitize_text(
-            ask_fn(processor, model, device, candidate, question, max_new_tokens=32), 120
+            ask_fn(processor, model, device, _small(candidate), question, max_new_tokens=16), 120
         )
         appeal = _ratings(answer, 1)[0]
         return {
@@ -65,8 +74,8 @@ def score_candidate(processor, model, device, candidate, reference, goal: str,
         "No words, no explanation."
     )
     answer = sanitize_text(
-        ask_two_fn(processor, model, device, reference, candidate,
-                   question, max_new_tokens=SETTINGS.max_new_tokens // 2), 120
+        ask_two_fn(processor, model, device, _small(reference), _small(candidate),
+                   question, max_new_tokens=24), 120
     )
     similarity, appeal = _ratings(answer, 2)
     return {
