@@ -32,9 +32,17 @@ export default function HistoryCard({
               <p className="truncate text-sm font-medium text-stone-800">
                 {job.goal}
               </p>
-              <p className="mt-0.5 font-mono text-[11px] text-stone-400">
-                {job.id.slice(0, 10)} · {job.chain}
-              </p>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-medium text-teal-800">
+                  {job.chain}
+                </span>
+                <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-medium text-stone-700">
+                  {job.model}
+                </span>
+                <span className="font-mono text-[10px] text-stone-400">
+                  {job.id.slice(0, 10)}
+                </span>
+              </div>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <span className="rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-medium capitalize text-stone-600">

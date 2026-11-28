@@ -145,7 +145,15 @@ export default function JobCard({
         </span>
       </div>
 
-      <p className="mt-4 truncate text-xs text-stone-600" title={job.goal}>
+      <p className="mt-4 flex flex-wrap items-center gap-2 text-[11px] text-stone-500">
+        <span className="rounded-full bg-teal-50 px-2 py-0.5 font-medium text-teal-800">
+          {job.chain}
+        </span>
+        <span className="rounded-full bg-stone-100 px-2 py-0.5 font-medium text-stone-700">
+          {job.model}
+        </span>
+      </p>
+      <p className="mt-2 truncate text-xs text-stone-600" title={job.goal}>
         {job.goal}
       </p>
       <div className="mt-2 flex items-center gap-2">
