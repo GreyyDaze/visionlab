@@ -27,7 +27,7 @@ def load_critic():
     return processor, model, device, ask, ask_two_images
 
 
-def _small(image: Any, max_side: int = 384) -> Image.Image:
+def _small(image: Any, max_side: int = 320) -> Image.Image:
     """Shrink images before CPU VLM scoring; full-size images stall for hours."""
     img = image.convert("RGB") if isinstance(image, Image.Image) else Image.open(str(image)).convert("RGB")
     img.thumbnail((max_side, max_side))
@@ -56,7 +56,7 @@ def score_candidate(processor, model, device, candidate, reference, goal: str,
             "Reply with ONLY a single integer from 1 to 10. No words, no explanation."
         )
         answer = sanitize_text(
-            ask_fn(processor, model, device, _small(candidate), question, max_new_tokens=16), 120
+            ask_fn(processor, model, device, _small(candidate), question, max_new_tokens=12), 120
         )
         appeal = _ratings(answer, 1)[0]
         return {
@@ -75,7 +75,7 @@ def score_candidate(processor, model, device, candidate, reference, goal: str,
     )
     answer = sanitize_text(
         ask_two_fn(processor, model, device, _small(reference), _small(candidate),
-                   question, max_new_tokens=24), 120
+                   question, max_new_tokens=16), 120
     )
     similarity, appeal = _ratings(answer, 2)
     return {

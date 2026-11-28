@@ -18,17 +18,30 @@ from .logging_config import logger
 from .vlm import get_device
 
 
+def _critic_device() -> str:
+    """Keep the critic off a small GPU that a large generator will fill."""
+    forced = os.getenv("VISIONLAB_CRITIC_DEVICE")
+    if forced in ("cpu", "cuda"):
+        return forced
+    # LOW_MEMORY means a small GPU with the generator offloaded: components
+    # move onto it during inference, so scoring there would OOM later.
+    if os.getenv("VISIONLAB_QWEN_CPU") == "1" or os.getenv("VISIONLAB_LOW_MEMORY") == "1":
+        logger.info("Low-memory worker: scoring on CPU to avoid GPU OOM")
+        return "cpu"
+    device = get_device()
+    if device == "cuda" and torch.cuda.mem_get_info()[0] < 6 * 1024 ** 3:
+        logger.info("Low GPU headroom; scoring on CPU to avoid OOM")
+        return "cpu"
+    return device
+
+
 @lru_cache(maxsize=1)
 def load_qwen(model_id: str | None = None):
     """Load Qwen2.5-VL once per process. Returns (processor, model, device)."""
     model_id = model_id or resolve_model("qwen", SETTINGS.qwen_model)
-    # The critic is the slow path, so prefer the GPU. Only an explicit opt-out
-    # keeps it on CPU; VISIONLAB_VLM_CPU applies to the small concept VLM.
-    force_cpu = (
-        os.getenv("VISIONLAB_QWEN_CPU") == "1"
-        or os.getenv("VISIONLAB_CRITIC_DEVICE") == "cpu"
-    )
-    device = "cpu" if force_cpu else get_device()
+    # Large generators (SD 3.5, FLUX) occupy most of the T4, so the critic
+    # switches to CPU automatically when GPU headroom is insufficient.
+    device = _critic_device()
     dtype = torch.float16 if device in ("mps", "cuda") else torch.bfloat16
     try:
         processor = AutoProcessor.from_pretrained(model_id)
