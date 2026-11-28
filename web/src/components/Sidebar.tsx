@@ -2,7 +2,6 @@ import type { LucideIcon } from "lucide-react";
 import {
   Brain,
   FolderOpen,
-  HelpCircle,
   Images,
   LayoutDashboard,
   Settings,
@@ -10,18 +9,34 @@ import {
   Workflow,
 } from "lucide-react";
 
-const NAV: { label: string; icon: LucideIcon; active?: boolean }[] = [
-  { label: "Dashboard", icon: LayoutDashboard, active: true },
-  { label: "Generate", icon: Sparkles },
-  { label: "Library", icon: Images },
-  { label: "Chains", icon: Workflow },
-  { label: "Memory", icon: Brain },
-  { label: "Files", icon: FolderOpen },
+export type Page =
+  | "dashboard"
+  | "generate"
+  | "library"
+  | "chains"
+  | "memory"
+  | "files";
+
+const NAV: { label: string; icon: LucideIcon; page: Page }[] = [
+  { label: "Dashboard", icon: LayoutDashboard, page: "dashboard" },
+  { label: "Generate", icon: Sparkles, page: "generate" },
+  { label: "Library", icon: Images, page: "library" },
+  { label: "Chains", icon: Workflow, page: "chains" },
+  { label: "Memory", icon: Brain, page: "memory" },
+  { label: "Files", icon: FolderOpen, page: "files" },
 ];
 
-export default function Sidebar({ tokenReady }: { tokenReady: boolean }) {
+export default function Sidebar({
+  active,
+  onNavigate,
+  tokenReady,
+}: {
+  active: Page;
+  onNavigate: (page: Page) => void;
+  tokenReady: boolean;
+}) {
   return (
-    <aside className="hidden w-60 shrink-0 flex-col border-r border-stone-200/80 bg-[#f6f5f2] px-4 py-6 md:flex">
+    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-stone-200/80 bg-[#f6f5f2] px-4 py-6 md:flex">
       <div className="flex items-center gap-3 px-2">
         <div className="grid h-9 w-9 place-items-center rounded-xl bg-teal-600 text-white">
           <Sparkles size={18} />
@@ -33,11 +48,12 @@ export default function Sidebar({ tokenReady }: { tokenReady: boolean }) {
       </div>
 
       <nav className="mt-8 space-y-1">
-        {NAV.map(({ label, icon: Icon, active }) => (
+        {NAV.map(({ label, icon: Icon, page }) => (
           <button
-            key={label}
+            key={page}
+            onClick={() => onNavigate(page)}
             className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
-              active
+              active === page
                 ? "bg-stone-200/70 font-medium text-stone-900"
                 : "text-stone-600 hover:bg-stone-200/50 hover:text-stone-900"
             }`}
@@ -48,31 +64,22 @@ export default function Sidebar({ tokenReady }: { tokenReady: boolean }) {
         ))}
       </nav>
 
-      <div className="mt-auto space-y-3">
+      <div className="mt-auto space-y-2">
         <div className="rounded-xl border border-stone-200 bg-white/70 p-3">
           <div className="text-xs font-medium text-stone-800">
             {tokenReady ? "API connected" : "Token needed"}
           </div>
           <div className="mt-1 text-[11px] text-stone-500">
-            {tokenReady
-              ? "Kaggle worker ready"
-              : "Add your token at the top"}
+            {tokenReady ? "Kaggle worker ready" : "Add your token at the top"}
           </div>
         </div>
-        <div className="flex items-center gap-3 px-2 text-sm text-stone-600">
-          <HelpCircle size={17} />
-          Help & support
-        </div>
-        <div className="flex items-center gap-3 px-2 text-sm text-stone-600">
+        <button
+          onClick={() => onNavigate("dashboard")}
+          className="flex items-center gap-3 px-2 py-2 text-sm text-stone-600 hover:text-stone-900"
+        >
           <Settings size={17} />
           Settings
-        </div>
-        <div className="flex items-center gap-3 rounded-lg px-2 py-2">
-          <div className="grid h-8 w-8 place-items-center rounded-full bg-amber-200 text-xs font-semibold text-amber-900">
-            S
-          </div>
-          <div className="text-sm font-medium text-stone-800">Creator</div>
-        </div>
+        </button>
       </div>
     </aside>
   );

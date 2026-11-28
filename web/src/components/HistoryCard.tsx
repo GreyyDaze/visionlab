@@ -1,22 +1,17 @@
-import { ArrowUpRight, History } from "lucide-react";
+import { History } from "lucide-react";
 import type { Job } from "../types";
 
 export default function HistoryCard({ jobs }: { jobs: Job[] }) {
   return (
     <section className="card p-5 lg:col-span-2">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-teal-50 text-teal-700">
-            <History size={17} />
-          </div>
-          <div>
-            <h2 className="text-base font-semibold tracking-tight">Recent work</h2>
-            <p className="text-xs text-stone-500">Your last generated jobs</p>
-          </div>
+      <div className="flex items-center gap-2">
+        <div className="grid h-8 w-8 place-items-center rounded-lg bg-teal-50 text-teal-700">
+          <History size={17} />
         </div>
-        <button className="btn-soft text-xs">
-          View all <ArrowUpRight size={14} />
-        </button>
+        <div>
+          <h2 className="text-base font-semibold tracking-tight">Recent work</h2>
+          <p className="text-xs text-stone-500">Your last generated jobs</p>
+        </div>
       </div>
 
       <div className="mt-4 divide-y divide-stone-100">
