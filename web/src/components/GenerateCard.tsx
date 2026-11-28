@@ -1,4 +1,4 @@
-import { Sparkles, UploadCloud, WandSparkles } from "lucide-react";
+import { ChevronDown, Sparkles, UploadCloud, WandSparkles } from "lucide-react";
 import type { ChainSpec, ModelSpec } from "../types";
 
 export default function GenerateCard({
@@ -70,17 +70,23 @@ export default function GenerateCard({
             <label className="mb-1.5 block text-xs font-medium text-stone-600">
               Chain
             </label>
-            <select
-              value={chain}
-              onChange={(event) => onChainChange(event.target.value)}
-              className="field"
-            >
-              {chains.map((item) => (
-                <option key={item.name} value={item.name}>
-                  {item.label} ({item.output})
-                </option>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                value={chain}
+                onChange={(event) => onChainChange(event.target.value)}
+                className="field appearance-none pr-9"
+              >
+                {chains.map((item) => (
+                  <option key={item.name} value={item.name}>
+                    {item.label} ({item.output})
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={16}
+                className="pointer-events-none absolute right-3 top-2.5 text-stone-400"
+              />
+            </div>
             <p className="mt-1 text-[11px] leading-relaxed text-stone-400">
               {selectedChain?.description || "Select a chain"}
             </p>
@@ -90,30 +96,36 @@ export default function GenerateCard({
             <label className="mb-1.5 block text-xs font-medium text-stone-600">
               Model
             </label>
-            <select
-              value={model}
-              onChange={(event) => setModel(event.target.value)}
-              className="field"
-            >
-              {imageModels.length > 0 && (
-                <optgroup label="Image models">
-                  {imageModels.map((item) => (
-                    <option key={item.name} value={item.name}>
-                      {item.label}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              {videoModels.length > 0 && (
-                <optgroup label="Video models">
-                  {videoModels.map((item) => (
-                    <option key={item.name} value={item.name}>
-                      {item.label}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
+            <div className="relative">
+              <select
+                value={model}
+                onChange={(event) => setModel(event.target.value)}
+                className="field appearance-none pr-9"
+              >
+                {imageModels.length > 0 && (
+                  <optgroup label="Image models">
+                    {imageModels.map((item) => (
+                      <option key={item.name} value={item.name}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {videoModels.length > 0 && (
+                  <optgroup label="Video models">
+                    {videoModels.map((item) => (
+                      <option key={item.name} value={item.name}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+              <ChevronDown
+                size={16}
+                className="pointer-events-none absolute right-3 top-2.5 text-stone-400"
+              />
+            </div>
             <p className="mt-1 text-[11px] capitalize text-stone-400">
               {selectedModel
                 ? `${selectedModel.label} · ${selectedModel.output} · ${selectedModel.quality} quality · ${selectedModel.speed} · ~${selectedModel.size_gb} GB`
