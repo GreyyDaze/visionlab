@@ -91,6 +91,14 @@ export async function listJobs(token: string): Promise<Job[]> {
   return request("/jobs", { headers: headers(token) });
 }
 
+export async function deleteJob(token: string, id: string): Promise<void> {
+  await request(`/jobs/${id}`, { method: "DELETE", headers: headers(token) });
+}
+
+export async function deleteAsset(token: string, id: number): Promise<void> {
+  await request(`/assets/${id}`, { method: "DELETE", headers: headers(token) });
+}
+
 export async function downloadAsset(token: string, id: number): Promise<void> {
   let response: Response;
   try {

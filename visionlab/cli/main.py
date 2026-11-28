@@ -32,6 +32,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--accent", default="#0d9488")
     p.add_argument("--out", default="data/reel.mp4")
 
+    p = sub.add_parser("monitor", help="follow job progress live from the database")
+    p.add_argument("--interval", type=int, default=3)
+
     p = sub.add_parser("serve", help="start the dashboard API")
     p.add_argument("--host", default="0.0.0.0")
     p.add_argument("--port", type=int, default=8000)
@@ -201,6 +204,9 @@ def main(argv: list[str] | None = None) -> None:
         from ..server.rag import reindex
         with SESSION_FACTORY() as session:
             logger.info("Reindexed %d memory cases", reindex(session))
+    elif args.command == "monitor":
+        from ..server.monitor import follow
+        follow(args.interval)
     elif args.command == "serve":
         import uvicorn
         uvicorn.run("visionlab.server.api:app", host=args.host, port=args.port)

@@ -1,7 +1,13 @@
-import { History } from "lucide-react";
+import { History, Trash2 } from "lucide-react";
 import type { Job } from "../types";
 
-export default function HistoryCard({ jobs }: { jobs: Job[] }) {
+export default function HistoryCard({
+  jobs,
+  onDelete,
+}: {
+  jobs: Job[];
+  onDelete: (id: string) => void;
+}) {
   return (
     <section className="card p-5 lg:col-span-3">
       <div className="flex items-center gap-2">
@@ -30,9 +36,18 @@ export default function HistoryCard({ jobs }: { jobs: Job[] }) {
                 {job.id.slice(0, 10)} · {job.chain}
               </p>
             </div>
-            <span className="shrink-0 rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-medium capitalize text-stone-600">
-              {job.status}
-            </span>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-medium capitalize text-stone-600">
+                {job.status}
+              </span>
+              <button
+                onClick={() => onDelete(job.id)}
+                className="text-stone-400 hover:text-rose-600"
+                aria-label="Delete job"
+              >
+                <Trash2 size={15} />
+              </button>
+            </div>
           </div>
         ))}
       </div>

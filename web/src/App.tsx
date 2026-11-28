@@ -9,6 +9,8 @@ import Sidebar, { type Page } from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import {
   checkHealth,
+  deleteAsset,
+  deleteJob,
   downloadAsset,
   getJob,
   listChains,
@@ -114,6 +116,26 @@ export default function App() {
     }
   }
 
+  async function removeJob(id: string) {
+    try {
+      await deleteJob(token, id);
+      setJobs(await listJobs(token));
+      if (current?.id === id) setCurrent(null);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function removeAsset(id: number) {
+    try {
+      await deleteAsset(token, id);
+      setJobs(await listJobs(token));
+      if (current) setCurrent(await getJob(token, current.id));
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
   async function search() {
     try {
       setResults(await searchMemory(token, query));
@@ -195,7 +217,7 @@ export default function App() {
                   job={current}
                   onDownload={(id) => downloadAsset(token, id)}
                 />
-                <HistoryCard jobs={jobs} />
+                <HistoryCard jobs={jobs} onDelete={removeJob} />
                 <MemoryCard {...memoryProps} />
               </>
             )}
@@ -213,8 +235,9 @@ export default function App() {
                 <AssetsCard
                   assets={assets}
                   onDownload={(id) => downloadAsset(token, id)}
+                  onDelete={removeAsset}
                 />
-                <HistoryCard jobs={jobs} />
+                <HistoryCard jobs={jobs} onDelete={removeJob} />
               </>
             )}
             {page === "chains" && (
@@ -231,6 +254,7 @@ export default function App() {
               <AssetsCard
                 assets={assets}
                 onDownload={(id) => downloadAsset(token, id)}
+                onDelete={removeAsset}
               />
             )}
           </div>

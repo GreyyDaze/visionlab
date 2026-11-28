@@ -1,12 +1,14 @@
-import { Download, FolderOpen } from "lucide-react";
+import { Download, FolderOpen, Trash2 } from "lucide-react";
 import type { Asset } from "../types";
 
 export default function AssetsCard({
   assets,
   onDownload,
+  onDelete,
 }: {
   assets: Asset[];
   onDownload: (id: number) => void;
+  onDelete: (id: number) => void;
 }) {
   return (
     <section className="card p-5 lg:col-span-3">
@@ -39,13 +41,22 @@ export default function AssetsCard({
                 {(asset.size / 1024).toFixed(0)} KB
               </span>
             </div>
-            <button
-              onClick={() => onDownload(asset.id)}
-              className="btn-soft text-xs"
-            >
-              <Download size={14} />
-              Download
-            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={() => onDownload(asset.id)}
+                className="btn-soft text-xs"
+              >
+                <Download size={14} />
+                Download
+              </button>
+              <button
+                onClick={() => onDelete(asset.id)}
+                className="btn-soft text-xs text-rose-600"
+              >
+                <Trash2 size={14} />
+                Delete
+              </button>
+            </div>
           </div>
         ))}
       </div>

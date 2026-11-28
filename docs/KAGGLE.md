@@ -69,6 +69,15 @@ most 20 GB of saved output per notebook version.
 Chains save progress in `data/<chain>_state.json` and skip completed steps on
 re-run. Use `--size 768` on the T4 if 1024px runs out of memory.
 
+## Live progress in Kaggle
+
+The notebook starts a monitor that prints each new job and every step change
+as it happens. To run it standalone:
+
+```bash
+bash deploy/scripts/kaggle_monitor.sh
+```
+
 ## Troubleshooting
 
 If you see `PyTorch and TorchAudio were compiled with different CUDA versions`,

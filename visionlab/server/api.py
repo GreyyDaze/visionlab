@@ -158,6 +158,30 @@ async def upload_reference(file: UploadFile = File(...)) -> dict:
     return {"path": str(target)}
 
 
+@app.delete("/jobs/{job_id}", dependencies=[Depends(require_token)])
+def delete_job(job_id: str, session: Session = Depends(get_session)) -> dict:
+    job = session.get(Job, job_id)
+    if job is None:
+        raise HTTPException(404, "Job not found")
+    for step in session.scalars(select(JobStep).where(JobStep.job_id == job_id)):
+        session.delete(step)
+    for asset in session.scalars(select(Asset).where(Asset.job_id == job_id)):
+        session.delete(asset)
+    session.delete(job)
+    session.commit()
+    return {"deleted": job_id}
+
+
+@app.delete("/assets/{asset_id}", dependencies=[Depends(require_token)])
+def delete_asset(asset_id: int, session: Session = Depends(get_session)) -> dict:
+    asset = session.get(Asset, asset_id)
+    if asset is None:
+        raise HTTPException(404, "Asset not found")
+    session.delete(asset)
+    session.commit()
+    return {"deleted": asset_id}
+
+
 @app.get("/assets/{asset_id}/download", dependencies=[Depends(require_token)])
 def download_asset(asset_id: int, session: Session = Depends(get_session)):
     asset = session.get(Asset, asset_id)
