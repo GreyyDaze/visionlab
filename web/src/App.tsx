@@ -8,6 +8,7 @@ import MemoryCard from "./components/MemoryCard";
 import Sidebar, { type Page } from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import {
+  checkHealth,
   downloadAsset,
   getJob,
   listChains,
@@ -16,6 +17,8 @@ import {
   searchMemory,
   submitJob,
 } from "./api";
+import { FALLBACK_CHAINS, FALLBACK_MODELS } from "./constants";
+import SettingsPage from "./components/SettingsPage";
 import type { Asset, ChainSpec, Job, ModelSpec } from "./types";
 
 const TITLES: Record<Page, [string, string]> = {
@@ -25,6 +28,7 @@ const TITLES: Record<Page, [string, string]> = {
   chains: ["Chains", "Multi-step recipes built from the models."],
   memory: ["Memory", "Search what the system has learned."],
   files: ["Files", "Download your generated assets."],
+  settings: ["Settings", "Connection and access settings."],
 };
 
 export default function App() {
@@ -38,6 +42,7 @@ export default function App() {
   const [chain, setChain] = useState("simple-reel");
   const [model, setModel] = useState("pixart");
   const [reference, setReference] = useState<File | null>(null);
+  const [online, setOnline] = useState<boolean | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [current, setCurrent] = useState<Job | null>(null);
   const [error, setError] = useState("");
@@ -50,10 +55,25 @@ export default function App() {
   }, [token]);
 
   useEffect(() => {
+    let active = true;
+    const refresh = () => checkHealth().then((value) => active && setOnline(value));
+    refresh();
+    const timer = window.setInterval(refresh, 5000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!token) return;
     listJobs(token).then(setJobs).catch((e) => setError(String(e)));
-    listModels(token).then(setModels).catch((e) => setError(String(e)));
-    listChains(token).then(setChains).catch((e) => setError(String(e)));
+    listModels(token)
+      .then(setModels)
+      .catch(() => setModels(FALLBACK_MODELS));
+    listChains(token)
+      .then(setChains)
+      .catch(() => setChains(FALLBACK_CHAINS));
   }, [token]);
 
   function handleChainChange(value: string) {
@@ -131,7 +151,12 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar active={page} onNavigate={setPage} tokenReady={Boolean(token)} />
+      <Sidebar
+        active={page}
+        onNavigate={setPage}
+        online={online}
+        tokenReady={Boolean(token)}
+      />
       <main className="min-w-0 flex-1 px-6 py-7 lg:px-9">
         <div className="mx-auto max-w-6xl">
           <Topbar
@@ -141,6 +166,18 @@ export default function App() {
             onToken={setToken}
           />
 
+          {online === false && (
+            <div className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+              Worker is offline. Restart the Kaggle notebook, then open Settings
+              to update the tunnel URL.
+            </div>
+          )}
+
+          {page === "settings" && (
+            <SettingsPage token={token} onToken={setToken} online={online} />
+          )}
+
+          {page !== "settings" && (
           <div className="grid gap-5 lg:grid-cols-3">
             {page === "dashboard" && (
               <>
@@ -188,6 +225,7 @@ export default function App() {
               />
             )}
           </div>
+          )}
         </div>
       </main>
     </div>

@@ -15,7 +15,8 @@ export type Page =
   | "library"
   | "chains"
   | "memory"
-  | "files";
+  | "files"
+  | "settings";
 
 const NAV: { label: string; icon: LucideIcon; page: Page }[] = [
   { label: "Dashboard", icon: LayoutDashboard, page: "dashboard" },
@@ -24,17 +25,29 @@ const NAV: { label: string; icon: LucideIcon; page: Page }[] = [
   { label: "Chains", icon: Workflow, page: "chains" },
   { label: "Memory", icon: Brain, page: "memory" },
   { label: "Files", icon: FolderOpen, page: "files" },
+  { label: "Settings", icon: Settings, page: "settings" },
 ];
 
 export default function Sidebar({
   active,
   onNavigate,
+  online,
   tokenReady,
 }: {
   active: Page;
   onNavigate: (page: Page) => void;
+  online: boolean | null;
   tokenReady: boolean;
 }) {
+  const status =
+    online === null ? "Checking API…" : online ? "API connected" : "Worker offline";
+  const hint =
+    online === null
+      ? "Checking the worker"
+      : online
+        ? "Kaggle worker ready"
+        : "Restart Kaggle, then Settings";
+
   return (
     <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-stone-200/80 bg-[#f6f5f2] px-4 py-6 md:flex">
       <div className="flex items-center gap-3 px-2">
@@ -64,22 +77,24 @@ export default function Sidebar({
         ))}
       </nav>
 
-      <div className="mt-auto space-y-2">
+      <div className="mt-auto">
         <div className="rounded-xl border border-stone-200 bg-white/70 p-3">
-          <div className="text-xs font-medium text-stone-800">
-            {tokenReady ? "API connected" : "Token needed"}
+          <div className="flex items-center gap-2 text-xs font-medium text-stone-800">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                online === true
+                  ? "bg-teal-500"
+                  : online === false
+                    ? "bg-rose-500"
+                    : "bg-amber-400"
+              }`}
+            />
+            {status}
           </div>
           <div className="mt-1 text-[11px] text-stone-500">
-            {tokenReady ? "Kaggle worker ready" : "Add your token at the top"}
+            {!tokenReady ? "Add your token at the top" : hint}
           </div>
         </div>
-        <button
-          onClick={() => onNavigate("dashboard")}
-          className="flex items-center gap-3 px-2 py-2 text-sm text-stone-600 hover:text-stone-900"
-        >
-          <Settings size={17} />
-          Settings
-        </button>
       </div>
     </aside>
   );

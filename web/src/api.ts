@@ -4,20 +4,42 @@ import type { ChainSpec, Job, ModelSpec } from "./types";
 // Kaggle tunnel directly (no CORS problem).
 const API = import.meta.env.DEV ? "/api" : import.meta.env.VITE_API_URL || "/api";
 
+const OFFLINE =
+  "Worker is offline. Restart the Kaggle notebook and send me the new tunnel URL.";
+
 function headers(token: string): HeadersInit {
   return { Authorization: `Bearer ${token}` };
 }
 
-export async function listModels(token: string): Promise<ModelSpec[]> {
-  const response = await fetch(`${API}/models`, { headers: headers(token) });
-  if (!response.ok) throw new Error(await response.text());
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API}${path}`, init);
+  } catch {
+    throw new Error(OFFLINE);
+  }
+  const type = response.headers.get("content-type") || "";
+  if (!response.ok || !type.includes("application/json")) {
+    throw new Error(OFFLINE);
+  }
   return response.json();
 }
 
+export async function checkHealth(): Promise<boolean> {
+  try {
+    const response = await fetch(`${API}/health`);
+    return response.ok && (response.headers.get("content-type") || "").includes("json");
+  } catch {
+    return false;
+  }
+}
+
+export async function listModels(token: string): Promise<ModelSpec[]> {
+  return request("/models", { headers: headers(token) });
+}
+
 export async function listChains(token: string): Promise<ChainSpec[]> {
-  const response = await fetch(`${API}/chains`, { headers: headers(token) });
-  if (!response.ok) throw new Error(await response.text());
-  return response.json();
+  return request("/chains", { headers: headers(token) });
 }
 
 export async function submitJob(
@@ -31,40 +53,42 @@ export async function submitJob(
   if (reference) {
     const form = new FormData();
     form.append("file", reference);
-    const response = await fetch(`${API}/uploads/reference`, {
+    const uploaded = await request<{ path: string }>("/uploads/reference", {
       method: "POST",
       headers: headers(token),
       body: form,
     });
-    if (!response.ok) throw new Error(await response.text());
-    referencePath = (await response.json()).path;
+    referencePath = uploaded.path;
   }
-  const response = await fetch(`${API}/jobs`, {
+  const created = await request<{ id: string }>("/jobs", {
     method: "POST",
     headers: { ...headers(token), "Content-Type": "application/json" },
     body: JSON.stringify({ goal, chain, model, reference_path: referencePath }),
   });
-  if (!response.ok) throw new Error(await response.text());
-  return (await response.json()).id as string;
+  return created.id;
 }
 
 export async function getJob(token: string, id: string): Promise<Job> {
-  const response = await fetch(`${API}/jobs/${id}`, { headers: headers(token) });
-  if (!response.ok) throw new Error(await response.text());
-  return response.json();
+  return request(`/jobs/${id}`, { headers: headers(token) });
 }
 
 export async function listJobs(token: string): Promise<Job[]> {
-  const response = await fetch(`${API}/jobs`, { headers: headers(token) });
-  if (!response.ok) throw new Error(await response.text());
-  return response.json();
+  return request("/jobs", { headers: headers(token) });
 }
 
 export async function downloadAsset(token: string, id: number): Promise<void> {
-  const response = await fetch(`${API}/assets/${id}/download`, {
-    headers: headers(token),
-  });
-  if (!response.ok) throw new Error(await response.text());
+  let response: Response;
+  try {
+    response = await fetch(`${API}/assets/${id}/download`, {
+      headers: headers(token),
+    });
+  } catch {
+    throw new Error(OFFLINE);
+  }
+  const type = response.headers.get("content-type") || "";
+  if (!response.ok || type.includes("text/html")) {
+    throw new Error(OFFLINE);
+  }
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement("a");
   link.href = url;
@@ -74,9 +98,7 @@ export async function downloadAsset(token: string, id: number): Promise<void> {
 }
 
 export async function searchMemory(token: string, q: string): Promise<unknown[]> {
-  const response = await fetch(`${API}/rag/search?q=${encodeURIComponent(q)}`, {
+  return request(`/rag/search?q=${encodeURIComponent(q)}`, {
     headers: headers(token),
   });
-  if (!response.ok) throw new Error(await response.text());
-  return response.json();
 }
