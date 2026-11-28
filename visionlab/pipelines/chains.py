@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from ..core.config import model_spec
 from ..core.errors import ValidationError
@@ -143,7 +143,9 @@ def run_chain(name: str, goal: str, *, reference: str | None = None,
               out_dir: str | Path = "data", model: str = "pixart",
               size: int = 768, steps: int | None = None,
               candidates: int = 2, rounds: int = 1,
-              strength: float = 0.3, motion: str = "zoom-in") -> dict[str, Any]:
+              strength: float = 0.3, motion: str = "zoom-in",
+              on_step: Callable[[int, str, str, dict[str, Any] | None], None] | None = None,
+              ) -> dict[str, Any]:
     """Run a named chain, skipping steps already recorded in its state file."""
     if name not in CHAINS:
         raise ValidationError(f"Unknown chain: {name}")
@@ -157,11 +159,15 @@ def run_chain(name: str, goal: str, *, reference: str | None = None,
 
     for index, step in enumerate(CHAINS[name]):
         key = str(index)
+        step_type = step["type"]
         if key in state["completed"]:
             context.update(state["completed"][key])
-            logger.info("Skipping completed step %d (%s)", index, step["type"])
+            logger.info("Skipping completed step %d (%s)", index, step_type)
+            if on_step:
+                on_step(index, step_type, "done", state["completed"][key])
             continue
-        step_type = step["type"]
+        if on_step:
+            on_step(index, step_type, "running", None)
         out = directory / f"{name}_{index}_{step_type}"
         result: dict[str, Any] = {}
         seed = 1000 + index
@@ -224,5 +230,7 @@ def run_chain(name: str, goal: str, *, reference: str | None = None,
         context.update(result)
         state["completed"][key] = result
         _save_state(state_file, state)
+        if on_step:
+            on_step(index, step_type, "done", result)
 
     return context

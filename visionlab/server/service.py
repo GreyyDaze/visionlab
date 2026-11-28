@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import json
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..core.logging_config import logger
@@ -51,24 +51,28 @@ def _run_job(job_id: str) -> None:
             return
         job.status = "running"
         session.commit()
-        try:
-            from ..pipelines.chains import run_chain
+        current_step = {"index": 0, "type": "unknown"}
 
-            context = run_chain(
-                job.chain, job.goal, reference=job.reference_path,
-                out_dir=str(SETTINGS.data_dir), model=job.model,
-            )
-            state_path = Path(SETTINGS.data_dir) / f"{job.chain}_state.json"
-            state = json.loads(state_path.read_text(encoding="utf-8"))
-            recipes = CHAINS[job.chain]
-            for key, result in state["completed"].items():
-                index = int(key)
-                step_type = recipes[index]["type"] if index < len(recipes) else "unknown"
-                session.add(JobStep(
-                    job_id=job.id, index=index, type=step_type, status="done",
-                    output_path=result.get("image") or result.get("video") or result.get("reference"),
-                    scores=result.get("report", {}).get("scores"),
-                ))
+        def on_step(index, step_type, status, result):
+            current_step.update(index=index, type=step_type)
+            step = session.scalars(
+                select(JobStep).where(
+                    JobStep.job_id == job.id, JobStep.index == index
+                )
+            ).first()
+            if step is None:
+                step = JobStep(job_id=job.id, index=index, type=step_type, status=status)
+                session.add(step)
+            step.type = step_type
+            step.status = status
+            if result:
+                output = (
+                    result.get("image") or result.get("video") or result.get("reference")
+                )
+                step.output_path = output
+                step.scores = result.get("report", {}).get("scores")
+            session.commit()
+            if result and status == "done":
                 for name in ("image", "video", "reference"):
                     value = result.get(name)
                     if not value:
@@ -84,12 +88,26 @@ def _run_job(job_id: str) -> None:
                         job_id=job.id, kind=name, path=str(path.resolve()),
                         storage_key=storage_key, size=path.stat().st_size,
                     ))
+                session.commit()
+
+        try:
+            from ..pipelines.chains import run_chain
+
+            context = run_chain(
+                job.chain, job.goal, reference=job.reference_path,
+                out_dir=str(SETTINGS.data_dir), model=job.model,
+                size=512, steps=12, candidates=2, rounds=1,
+                on_step=on_step,
+            )
             add_case(session, f"{job.goal} :: {context}", verified=True)
             job.status = "done"
             session.add(Audit(action="job.done", detail={"job_id": job.id}))
         except Exception as exc:
             job.status = "failed"
             job.error = str(exc)[:500]
+            on_step(
+                current_step["index"], current_step["type"], "failed", None
+            )
             logger.exception("Job %s failed", job_id)
             session.add(Audit(action="job.failed", detail={"job_id": job.id, "error": job.error}))
         session.commit()
