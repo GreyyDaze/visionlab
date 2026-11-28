@@ -1,6 +1,8 @@
-const API = import.meta.env.VITE_API_URL || "http://localhost:8000";
-
 import type { Job } from "./types";
+
+// In dev, Vite proxies /api to VITE_API_URL so the browser never calls the
+// Kaggle tunnel directly (no CORS problem).
+const API = import.meta.env.DEV ? "/api" : import.meta.env.VITE_API_URL || "/api";
 
 function headers(token: string): HeadersInit {
   return { Authorization: `Bearer ${token}` };
