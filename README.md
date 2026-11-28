@@ -108,7 +108,8 @@ Dashboard jobs default to **SD 3.5 Medium at 1024px, 25 steps, 3 candidates,
 2 rounds**. Its T5 text encoder reads long prompts without CLIP's 77-token
 limit. **FLUX.1 schnell** gives the strongest cinematic detail in 4 steps.
 SDXL prompts are compacted to survive the 77-token limit. Candidate scoring
-uses Qwen2.5-VL; set `VISIONLAB_CRITIC=smolvlm` for a faster, weaker critic.
+uses Qwen2.5-VL on the GPU; set `VISIONLAB_QWEN_CPU=1` only if VRAM runs out,
+or `VISIONLAB_CRITIC=smolvlm` for a faster, weaker critic.
 
 Both models are gated at their official Hugging Face repos, so the registry
 points to complete, ungated mirrors (`adamo1139/stable-diffusion-3.5-medium-ungated`

@@ -22,13 +22,21 @@ from .vlm import get_device
 def load_qwen(model_id: str | None = None):
     """Load Qwen2.5-VL once per process. Returns (processor, model, device)."""
     model_id = model_id or resolve_model("qwen", SETTINGS.qwen_model)
-    device = "cpu" if os.getenv("VISIONLAB_VLM_CPU") == "1" else get_device()
+    # The critic is the slow path, so prefer the GPU. Only an explicit opt-out
+    # keeps it on CPU; VISIONLAB_VLM_CPU applies to the small concept VLM.
+    force_cpu = (
+        os.getenv("VISIONLAB_QWEN_CPU") == "1"
+        or os.getenv("VISIONLAB_CRITIC_DEVICE") == "cpu"
+    )
+    device = "cpu" if force_cpu else get_device()
     dtype = torch.float16 if device in ("mps", "cuda") else torch.bfloat16
     try:
         processor = AutoProcessor.from_pretrained(model_id)
         model: Any = Qwen2_5_VLForConditionalGeneration.from_pretrained(
             model_id, torch_dtype=dtype, low_cpu_mem_usage=True
         )
+        if device in ("cuda", "mps") and torch.cuda.is_available():
+            torch.cuda.empty_cache()
         model.to(device)
         model.eval()
     except Exception as exc:
