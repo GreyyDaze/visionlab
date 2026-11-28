@@ -36,6 +36,8 @@ export default function GenerateCard({
   const selectedChain = chains.find((item) => item.name === chain);
   const imageModels = models.filter((item) => item.kind === "image");
   const videoModels = models.filter((item) => item.kind === "video");
+  const imageChains = chains.filter((item) => item.output === "image");
+  const videoChains = chains.filter((item) => item.output === "video");
 
   return (
     <section className="card p-5 lg:col-span-2">
@@ -76,11 +78,24 @@ export default function GenerateCard({
                 onChange={(event) => onChainChange(event.target.value)}
                 className="field appearance-none pr-9"
               >
-                {chains.map((item) => (
-                  <option key={item.name} value={item.name}>
-                    {item.label} ({item.output})
-                  </option>
-                ))}
+                {imageChains.length > 0 && (
+                  <optgroup label="Image recipes">
+                    {imageChains.map((item) => (
+                      <option key={item.name} value={item.name}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {videoChains.length > 0 && (
+                  <optgroup label="Video recipes">
+                    {videoChains.map((item) => (
+                      <option key={item.name} value={item.name}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
               <ChevronDown
                 size={16}
