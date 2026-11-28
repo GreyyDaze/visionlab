@@ -102,6 +102,13 @@ python -m unittest discover -s tests -v
 VISIONLAB_INTEGRATION=1 python -m unittest discover -s tests -v
 ```
 
+## Default quality
+
+Dashboard jobs use **SDXL + LCM at 1024px, 8 steps, 3 candidates, 2 rounds** —
+fast because LCM converges in a few steps, while keeping full resolution,
+selection and the refinement round. Other models use their registered step
+counts at 768px.
+
 ## Quality/size tradeoff
 
 | Capability | Model | Size |

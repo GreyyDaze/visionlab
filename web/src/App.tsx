@@ -42,7 +42,7 @@ export default function App() {
   const [chains, setChains] = useState<ChainSpec[]>([]);
   const [models, setModels] = useState<ModelSpec[]>([]);
   const [chain, setChain] = useState("image-only");
-  const [model, setModel] = useState("pixart");
+  const [model, setModel] = useState("sdxl-lcm");
   const [reference, setReference] = useState<File | null>(null);
   const [apiBusy, setApiBusy] = useState(0);
   const [online, setOnline] = useState<boolean | null>(null);

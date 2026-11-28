@@ -9,6 +9,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..core.config import model_spec
 from ..core.logging_config import logger
 from ..pipelines.chains import CHAINS
 from ..core.security import sanitize_text, validate_media_path
@@ -93,10 +94,15 @@ def _run_job(job_id: str) -> None:
         try:
             from ..pipelines.chains import run_chain
 
+            spec = model_spec(job.model)
+            # LCM models look complete in 4-8 steps; other models need more.
+            step_count = 8 if spec["loader"] == "sdxl" else spec["steps"]
+            render_size = 1024 if spec["loader"] == "sdxl" else 768
             context = run_chain(
                 job.chain, job.goal, reference=job.reference_path,
                 out_dir=str(SETTINGS.data_dir), model=job.model,
-                size=512, steps=12, candidates=2, rounds=1,
+                size=render_size, steps=step_count,
+                candidates=3, rounds=2,
                 on_step=on_step,
             )
             add_case(session, f"{job.goal} :: {context}", verified=True)
