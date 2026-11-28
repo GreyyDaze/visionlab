@@ -104,10 +104,13 @@ VISIONLAB_INTEGRATION=1 python -m unittest discover -s tests -v
 
 ## Default quality
 
-Dashboard jobs use **SDXL + LCM at 1024px, 8 steps, 3 candidates, 2 rounds** —
-fast because LCM converges in a few steps, while keeping full resolution,
-selection and the refinement round. Other models use their registered step
-counts at 768px.
+Dashboard jobs default to **SD 3.5 Medium at 1024px, 25 steps, 3 candidates,
+2 rounds**. Its T5 text encoder reads long, detailed prompts without the
+77-token truncation that limits SDXL. **FLUX.1 schnell** is available as a
+fourth option for the strongest cinematic detail at 4 steps. SDXL + LCM stays
+the fast option at 8 steps; PixArt and video models use their registered step
+counts at 768px. Candidate scoring uses Qwen2.5-VL by default; set
+`VISIONLAB_CRITIC=smolvlm` for a faster but weaker critic.
 
 ## Quality/size tradeoff
 
@@ -116,6 +119,7 @@ counts at 768px.
 | High-quality 1024px stills | SDXL + LCM-LoRA | ~6-7 GB |
 | Lighter 1024px stills | PixArt-Sigma | ~3 GB |
 | Strong prompt adherence | SD 3.5 Medium | ~8 GB |
+| Cinematic detail | FLUX.1 schnell | ~24 GB |
 | Better video motion | CogVideoX-2B | ~5 GB |
 | Real subject motion | AnimateDiff + SD 1.5 | ~3-4 GB |
 | Vision Q&A | SmolVLM-256M | ~0.3-0.6 GB |

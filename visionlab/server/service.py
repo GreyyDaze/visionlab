@@ -95,9 +95,11 @@ def _run_job(job_id: str) -> None:
             from ..pipelines.chains import run_chain
 
             spec = model_spec(job.model)
-            # LCM models look complete in 4-8 steps; other models need more.
-            step_count = 8 if spec["loader"] == "sdxl" else spec["steps"]
-            render_size = 1024 if spec["loader"] == "sdxl" else 768
+            loader = spec["loader"]
+            # LCM converges in 8 steps and FLUX-schnell in 4; SD 3.5 uses its
+            # registered schedule. Text-heavy models render at full resolution.
+            step_count = 8 if loader == "sdxl" else spec["steps"]
+            render_size = 768 if loader in ("pixart", "animate", "cogvideo") else 1024
             context = run_chain(
                 job.chain, job.goal, reference=job.reference_path,
                 out_dir=str(SETTINGS.data_dir), model=job.model,

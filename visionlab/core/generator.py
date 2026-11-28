@@ -13,7 +13,7 @@ from .logging_config import logger
 from .vlm import get_device
 
 
-def _apply_memory_policy(pipe, device: str) -> None:
+def _apply_memory_policy(pipe, device: str, *, large: bool = False) -> None:
     for hook in ("enable_attention_slicing", "enable_vae_slicing", "enable_vae_tiling"):
         if hasattr(pipe, hook):
             if hook == "enable_attention_slicing":
@@ -21,6 +21,11 @@ def _apply_memory_policy(pipe, device: str) -> None:
             else:
                 getattr(pipe, hook)()
     if device == "cuda" and os.getenv("VISIONLAB_LOW_MEMORY") == "1":
+        # Large pipelines (SD 3.5, FLUX) run far faster with component-level
+        # offload than with sequential layer-by-layer offload.
+        if large and hasattr(pipe, "enable_model_cpu_offload"):
+            pipe.enable_model_cpu_offload()
+            return
         if hasattr(pipe, "enable_sequential_cpu_offload"):
             pipe.enable_sequential_cpu_offload()
             return
@@ -59,6 +64,13 @@ def load_generator(kind: str = "pixart"):
                 resolve_model("sd35_medium", SETTINGS.sd35_model),
                 torch_dtype=dtype, low_cpu_mem_usage=True,
             )
+        elif kind == "flux":
+            from diffusers import FluxPipeline
+            # FLUX is unstable in fp16; bfloat16 is the recommended dtype.
+            pipe = FluxPipeline.from_pretrained(
+                resolve_model("flux_schnell", SETTINGS.flux_model),
+                torch_dtype=torch.bfloat16, low_cpu_mem_usage=True,
+            )
         elif kind == "cogvideo":
             from diffusers import CogVideoXPipeline
             pipe = CogVideoXPipeline.from_pretrained(
@@ -83,7 +95,7 @@ def load_generator(kind: str = "pixart"):
     except Exception as exc:
         raise ModelError(f"Failed to load {kind} generator: {exc}") from exc
 
-    _apply_memory_policy(pipe, device)
+    _apply_memory_policy(pipe, device, large=kind in ("sd35", "flux"))
     logger.info("Loaded %s generator on %s (%s)", kind, device, dtype)
     return pipe, device
 
@@ -108,6 +120,17 @@ def generate_sdxl_image(pipe, device, prompt: str, *, steps: int, seed: int | No
         result = pipe(
             prompt=prompt, num_inference_steps=steps, guidance_scale=1.0,
             width=size, height=size, generator=_generator(seed, device),
+        )
+    return result.images[0]
+
+
+def generate_flux_image(pipe, device, prompt: str, *, steps: int, seed: int | None,
+                        size: int):
+    with torch.inference_mode():
+        result = pipe(
+            prompt=prompt, num_inference_steps=steps, guidance_scale=0.0,
+            width=size, height=size, generator=_generator(seed, device),
+            max_sequence_length=256,
         )
     return result.images[0]
 

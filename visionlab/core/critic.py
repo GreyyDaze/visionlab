@@ -43,8 +43,8 @@ def score_candidate(processor, model, device, candidate, reference, goal: str,
     goal = sanitize_text(goal)
     if reference is None:
         question = (
-            f"Goal: {goal}\nRate this image's appeal and quality for a professional "
-            "product post. Use a ten-point scale. Reply with only one number."
+            f"Goal: {goal}\nRate how well this image matches the goal, from 1 to 10. "
+            "Reply with ONLY a single integer from 1 to 10. No words, no explanation."
         )
         answer = sanitize_text(
             ask_fn(processor, model, device, candidate, question, max_new_tokens=32), 120
@@ -60,8 +60,9 @@ def score_candidate(processor, model, device, candidate, reference, goal: str,
 
     question = (
         f"Goal: {goal}\nThe first image is a reference style; the second is a candidate. "
-        "Rate similarity to the reference and appeal for a professional product post. "
-        "Use a ten-point scale. Reply with only two numbers, similarity first."
+        "Give two integer scores from 1 to 10: first similarity to the reference, "
+        "second similarity to the goal. Reply with ONLY two numbers like '7, 8'. "
+        "No words, no explanation."
     )
     answer = sanitize_text(
         ask_two_fn(processor, model, device, reference, candidate,

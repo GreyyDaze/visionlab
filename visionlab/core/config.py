@@ -16,13 +16,14 @@ class Settings:
     sdxl_model: str = "stabilityai/stable-diffusion-xl-base-1.0"
     sdxl_turbo_model: str = "stabilityai/sdxl-turbo"
     sd35_model: str = "stabilityai/stable-diffusion-3.5-medium"
+    flux_model: str = "black-forest-labs/FLUX.1-schnell"
     cogvideox_model: str = "THUDM/CogVideoX-2b"
     sdxl_lcm_lora: str = "latent-consistency/lcm-lora-sdxl"
     sd15_model: str = "runwayml/stable-diffusion-v1-5"
     animatediff_adapter: str = "guoyww/animatediff-motion-adapter-v1-5-2"
     vlm_model: str = "HuggingFaceTB/SmolVLM-256M-Instruct"
     qwen_model: str = "Qwen/Qwen2.5-VL-3B-Instruct"
-    critic_backend: str = os.getenv("VISIONLAB_CRITIC", "smolvlm")
+    critic_backend: str = os.getenv("VISIONLAB_CRITIC", "qwen")
 
     model_dir: Path = Path(
         os.getenv(
@@ -46,6 +47,7 @@ LOCAL_MODEL_REPOS = {
     "sdxl": "stabilityai/stable-diffusion-xl-base-1.0",
     "sdxl_turbo": "stabilityai/sdxl-turbo",
     "sd35_medium": "stabilityai/stable-diffusion-3.5-medium",
+    "flux_schnell": "black-forest-labs/FLUX.1-schnell",
     "cogvideox2b": "THUDM/CogVideoX-2b",
     "sd15": "runwayml/stable-diffusion-v1-5",
     "animatediff": "guoyww/animatediff-motion-adapter-v1-5-2",
@@ -88,6 +90,12 @@ MODEL_REGISTRY = {
         "best_for": "Tricky prompts and precise concepts; heavier to run.",
         "loader": "sd35", "repo_key": "sd35_medium",
         "steps": 25, "size_gb": 8, "quality": "high", "speed": "medium",
+    },
+    "flux-schnell": {
+        "label": "FLUX.1 schnell", "kind": "image", "output": "image",
+        "best_for": "Strongest prompt fidelity and cinematic detail; 4 steps.",
+        "loader": "flux", "repo_key": "flux_schnell",
+        "steps": 4, "size_gb": 24, "quality": "high", "speed": "medium",
     },
     "cogvideox-2b": {
         "label": "CogVideoX 2B", "kind": "video", "output": "video",

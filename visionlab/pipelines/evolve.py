@@ -13,6 +13,7 @@ from PIL import Image
 from ..core.config import SETTINGS
 from ..core.critic import load_critic, score_candidate
 from ..core.generator import (
+    generate_flux_image,
     generate_image,
     generate_sdxl_image,
     generate_turbo_image,
@@ -21,15 +22,16 @@ from ..core.generator import (
 from ..core.logging_config import logger
 from ..core.media import atomic_save_image
 from ..core.motion import build_motion_timeline, make_contact_sheet
+from ..core.prompts import compact_prompt
 from ..core.security import sanitize_text, validate_media_path
 from ..core.vlm import ask, load_cached
 
 STYLE_HINTS = (
-    "soft studio lighting",
-    "clean minimal background",
-    "sharp focus, high detail",
-    "cinematic composition",
-    "professional product photography",
+    "rich atmospheric detail, cinematic lighting",
+    "intricate textures, dramatic depth",
+    "vivid color grading, sharp focus",
+    "epic wide composition, fine detail",
+    "volumetric light, micro detail",
 )
 
 
@@ -71,23 +73,29 @@ def evolve(goal: str, reference: str | Path | None, out: str | Path, *,
     rng = random.Random(seed)
     pipe, device = load_generator(generator_kind)
     processor, model, critic_device, critic_ask, critic_ask_two = load_critic()
+    # CLIP-backed models stop at 77 tokens; T5-backed models read the full text.
+    needs_compaction = generator_kind in ("sdxl", "sdxl-turbo")
 
     memory_file = Path(memory_path)
     memory: list[dict[str, Any]] = (
         json.loads(memory_file.read_text(encoding="utf-8")) if memory_file.exists() else []
     )
     best_overall: dict[str, Any] | None = None
-    best_prompt = goal
+    best_prompt = compact_prompt(goal) if needs_compaction else goal
     reference_path = Path(reference) if reference else None
 
     with tempfile.TemporaryDirectory() as tmp:
         for round_index in range(rounds):
-            prompts = [f"{best_prompt}, {hint}" if best_prompt else f"{goal}, {hint}"
+            base = compact_prompt(best_prompt) if needs_compaction else best_prompt
+            prompts = [f"{base}, {hint}" if base else f"{goal}, {hint}"
                        for hint in rng.sample(STYLE_HINTS, k=min(len(STYLE_HINTS), candidates))]
             round_records: list[dict[str, Any]] = []
             for index, prompt in enumerate(prompts):
                 candidate_seed = seed + round_index * 100 + index
-                if generator_kind == "sdxl":
+                if generator_kind == "flux":
+                    image = generate_flux_image(pipe, device, prompt, steps=steps,
+                                                seed=candidate_seed, size=size)
+                elif generator_kind == "sdxl":
                     image = generate_sdxl_image(pipe, device, prompt, steps=steps,
                                                 seed=candidate_seed, size=size)
                 elif generator_kind == "sdxl-turbo":
