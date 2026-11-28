@@ -28,6 +28,33 @@ const NAV: { label: string; icon: LucideIcon; page: Page }[] = [
   { label: "Settings", icon: Settings, page: "settings" },
 ];
 
+export function MobileNav({
+  active,
+  onNavigate,
+}: {
+  active: Page;
+  onNavigate: (page: Page) => void;
+}) {
+  return (
+    <nav className="flex gap-1 overflow-x-auto border-b border-stone-200/80 bg-[#f6f5f2] px-3 py-2 md:hidden">
+      {NAV.map(({ label, icon: Icon, page }) => (
+        <button
+          key={page}
+          onClick={() => onNavigate(page)}
+          className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition ${
+            active === page
+              ? "bg-stone-200/70 font-medium text-stone-900"
+              : "text-stone-600 hover:bg-stone-200/50"
+          }`}
+        >
+          <Icon size={14} />
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 export default function Sidebar({
   active,
   onNavigate,

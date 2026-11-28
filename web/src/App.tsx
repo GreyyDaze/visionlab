@@ -5,7 +5,7 @@ import GenerateCard from "./components/GenerateCard";
 import HistoryCard from "./components/HistoryCard";
 import JobCard from "./components/JobCard";
 import MemoryCard from "./components/MemoryCard";
-import Sidebar, { type Page } from "./components/Sidebar";
+import Sidebar, { MobileNav, type Page } from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import {
   checkHealth,
@@ -169,10 +169,15 @@ export default function App() {
     }
   }
 
-  const assets: Asset[] = [
-    ...(current?.assets ?? []),
-    ...jobs.flatMap((job) => job.assets),
-  ];
+  // Older workers return jobs without assets; ignore those instead of
+  // rendering undefined rows and breaking Library/Files.
+  const assets: Asset[] = Array.from(
+    new Map(
+      [...(current?.assets ?? []), ...jobs.flatMap((job) => job.assets ?? [])]
+        .filter((asset): asset is Asset => Boolean(asset && typeof asset.id === "number"))
+        .map((asset) => [asset.id, asset])
+    ).values()
+  );
   const generateProps = {
     goal,
     setGoal,
@@ -211,6 +216,7 @@ export default function App() {
         tokenReady={Boolean(token)}
       />
       <main className="min-w-0 flex-1 px-6 py-7 lg:px-9">
+        <MobileNav active={page} onNavigate={setPage} />
         <div className="mx-auto max-w-6xl">
           <Topbar title={TITLES[page][0]} subtitle={TITLES[page][1]} />
 
