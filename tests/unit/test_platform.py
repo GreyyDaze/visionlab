@@ -36,6 +36,18 @@ class TestDatabase(unittest.TestCase):
 
 
 class TestAPI(unittest.TestCase):
+    def test_cors_preflight(self):
+        with TestClient(app) as client:
+            response = client.options(
+                "/jobs",
+                headers={
+                    "Origin": "http://localhost:5173",
+                    "Access-Control-Request-Method": "GET",
+                },
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers.get("access-control-allow-origin"), "*")
+
     def test_health(self):
         with TestClient(app) as client:
             response = client.get("/health")

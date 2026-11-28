@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Iterator
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -21,6 +22,16 @@ from .settings import SETTINGS
 from . import storage
 
 app = FastAPI(title="visionlab dashboard", version="0.1.0")
+
+# The frontend runs on localhost while the API runs behind a tunnel.
+# Token auth protects the endpoints, so permissive CORS is acceptable here.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.on_event("startup")
