@@ -106,6 +106,7 @@ def post_job(request: JobRequest, session: Session = Depends(get_session)) -> di
 
 @app.get("/jobs", dependencies=[Depends(require_token)])
 def list_jobs(session: Session = Depends(get_session)) -> list[dict]:
+    recover_stale_jobs()
     jobs = session.scalars(select(Job).order_by(Job.created_at.desc()).limit(100))
     return [{"id": job.id, "goal": job.goal, "chain": job.chain,
              "status": job.status, "error": job.error} for job in jobs]

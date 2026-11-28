@@ -120,9 +120,19 @@ def _run_job(job_id: str) -> None:
 
 
 def recover_stale_jobs() -> None:
-    """Mark jobs left running by a previous process as failed."""
+    """Mark jobs that stopped updating as failed, leaving live jobs alone."""
+    from datetime import datetime, timedelta, timezone
+
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=30)
     with SESSION_FACTORY() as session:
-        for job in session.query(Job).filter(Job.status.in_(["queued", "running"])):
-            job.status = "failed"
-            job.error = "Interrupted by worker restart"
+        jobs = session.scalars(
+            select(Job).where(Job.status.in_(["queued", "running"]))
+        ).all()
+        for job in jobs:
+            updated = job.updated_at
+            if updated.tzinfo is None:
+                updated = updated.replace(tzinfo=timezone.utc)
+            if updated < cutoff:
+                job.status = "failed"
+                job.error = "Interrupted by worker restart"
         session.commit()

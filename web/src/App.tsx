@@ -81,7 +81,16 @@ export default function App() {
 
   useEffect(() => {
     if (!token) return;
-    listJobs(token).then(setJobs).catch((e) => setError(String(e)));
+    listJobs(token)
+      .then((items) => {
+        setJobs(items);
+        setCurrent((previous) =>
+          previous ??
+          items.find((item) => ["queued", "running"].includes(item.status)) ??
+          null
+        );
+      })
+      .catch((e) => setError(String(e)));
     listModels(token)
       .then(setModels)
       .catch(() => setModels(FALLBACK_MODELS));
@@ -220,7 +229,16 @@ export default function App() {
                 if (token) {
                   listModels(token).then(setModels).catch(() => setModels(FALLBACK_MODELS));
                   listChains(token).then(setChains).catch(() => setChains(FALLBACK_CHAINS));
-                  listJobs(token).then(setJobs).catch((e) => setError(String(e)));
+                  listJobs(token)
+      .then((items) => {
+        setJobs(items);
+        setCurrent((previous) =>
+          previous ??
+          items.find((item) => ["queued", "running"].includes(item.status)) ??
+          null
+        );
+      })
+      .catch((e) => setError(String(e)));
                 }
               }}
             />
