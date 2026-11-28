@@ -6,6 +6,8 @@ export const FALLBACK_MODELS: ModelSpec[] = [
   { name: "sdxl-lcm", label: "SDXL + LCM", kind: "image", output: "image", loader: "sdxl", steps: 6, size_gb: 7, quality: "high", speed: "fast" },
   { name: "sdxl-turbo", label: "SDXL Turbo", kind: "image", output: "image", loader: "sdxl-turbo", steps: 1, size_gb: 7, quality: "draft", speed: "very-fast" },
   { name: "animate-sd15", label: "AnimateDiff", kind: "video", output: "video", loader: "animate", steps: 20, size_gb: 4, quality: "draft", speed: "medium" },
+  { name: "sd35-medium", label: "SD 3.5 Medium", kind: "image", output: "image", loader: "sd35", steps: 25, size_gb: 8, quality: "high", speed: "medium" },
+  { name: "cogvideox-2b", label: "CogVideoX 2B", kind: "video", output: "video", loader: "cogvideo", steps: 50, size_gb: 5, quality: "good", speed: "slow" },
 ];
 
 export const FALLBACK_CHAINS: ChainSpec[] = [

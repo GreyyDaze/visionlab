@@ -9,7 +9,7 @@ from typing import Any
 
 from ..core.config import model_spec
 from ..core.errors import ValidationError
-from ..core.generator import generate_animation, load_generator
+from ..core.generator import generate_animation, generate_cogvideo, load_generator
 from ..core.logging_config import logger
 from ..core.media import concat_clips, encode_frames, make_clip
 from ..core.security import atomic_write_bytes, validate_output_path
@@ -109,13 +109,19 @@ def _save_state(path: Path, state: dict[str, Any]) -> None:
     atomic_write_bytes(path, json.dumps(state, indent=2).encode("utf-8"))
 
 
-def _animate(prompt: str, out: Path, frames: int, steps: int,
+def _animate(prompt: str, out: Path, *, model: str, frames: int, steps: int,
              size: int, fps: int, seed: int) -> Path:
-    pipe, device = load_generator("animate")
-    images = generate_animation(
-        pipe, device, prompt, "blurry, low quality, distorted, watermark",
-        frames=frames, steps=steps, seed=seed, size=size,
-    )
+    loader = model_spec(model)["loader"]
+    pipe, device = load_generator(loader)
+    if loader == "cogvideo":
+        images = generate_cogvideo(
+            pipe, device, prompt, frames=frames, steps=steps, seed=seed
+        )
+    else:
+        images = generate_animation(
+            pipe, device, prompt, "blurry, low quality, distorted, watermark",
+            frames=frames, steps=steps, seed=seed, size=size,
+        )
     with tempfile.TemporaryDirectory() as tmp:
         paths = []
         for index, image in enumerate(images):
@@ -201,8 +207,9 @@ def run_chain(name: str, goal: str, *, reference: str | None = None,
             ))}
         elif step_type == "animate":
             result = {"video": str(_animate(
-                goal, out.with_suffix(".mp4"), frames=16,
-                steps=steps or 20, size=min(size, 512), fps=8, seed=seed,
+                goal, out.with_suffix(".mp4"), model=model,
+                frames=16, steps=steps or 20,
+                size=min(size, 512), fps=8, seed=seed,
             ))}
         else:
             raise ValidationError(f"Unknown chain step: {step_type}")

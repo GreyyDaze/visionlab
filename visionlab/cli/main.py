@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 from ..core.config import LOCAL_MODEL_REPOS, MODEL_REGISTRY, SETTINGS, model_spec
-from ..core.generator import generate_animation, load_generator
+from ..core.generator import generate_animation, generate_cogvideo, load_generator
 from ..core.logging_config import logger
 from ..core.media import concat_clips, encode_frames, make_clip
 from ..core import gan
@@ -74,6 +74,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--size", type=int, default=256)
     p.add_argument("--fps", type=int, default=8)
     p.add_argument("--seed", type=int)
+    p.add_argument(
+        "--model",
+        choices=[name for name, spec in MODEL_REGISTRY.items() if spec["kind"] == "video"],
+        default="animate-sd15",
+    )
 
     p = sub.add_parser("remix", help="create a new video from a learned concept brief")
     p.add_argument("--concept", default="concept.json")
@@ -146,11 +151,18 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _run_animate(args) -> None:
-    pipe, device = load_generator("animate")
-    frames = generate_animation(
-        pipe, device, args.prompt, args.negative_prompt,
-        frames=args.frames, steps=args.steps, seed=args.seed, size=args.size,
-    )
+    loader = model_spec(args.model)["loader"]
+    pipe, device = load_generator(loader)
+    if loader == "cogvideo":
+        frames = generate_cogvideo(
+            pipe, device, args.prompt,
+            frames=args.frames, steps=args.steps, seed=args.seed,
+        )
+    else:
+        frames = generate_animation(
+            pipe, device, args.prompt, args.negative_prompt,
+            frames=args.frames, steps=args.steps, seed=args.seed, size=args.size,
+        )
     with tempfile.TemporaryDirectory() as tmp:
         paths = []
         for index, frame in enumerate(frames):

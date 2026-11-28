@@ -108,6 +108,8 @@ VISIONLAB_INTEGRATION=1 python -m unittest discover -s tests -v
 |---|---|---|
 | High-quality 1024px stills | SDXL + LCM-LoRA | ~6-7 GB |
 | Lighter 1024px stills | PixArt-Sigma | ~3 GB |
+| Strong prompt adherence | SD 3.5 Medium | ~8 GB |
+| Better video motion | CogVideoX-2B | ~5 GB |
 | Real subject motion | AnimateDiff + SD 1.5 | ~3-4 GB |
 | Vision Q&A | SmolVLM-256M | ~0.3-0.6 GB |
 | Few-MB generation | DCGAN (64px) | ~3-20 MB |

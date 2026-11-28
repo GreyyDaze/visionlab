@@ -53,6 +53,18 @@ def load_generator(kind: str = "pixart"):
                 resolve_model("sdxl_turbo", SETTINGS.sdxl_turbo_model),
                 torch_dtype=dtype, low_cpu_mem_usage=True,
             )
+        elif kind == "sd35":
+            from diffusers import StableDiffusion3Pipeline
+            pipe = StableDiffusion3Pipeline.from_pretrained(
+                resolve_model("sd35_medium", SETTINGS.sd35_model),
+                torch_dtype=dtype, low_cpu_mem_usage=True,
+            )
+        elif kind == "cogvideo":
+            from diffusers import CogVideoXPipeline
+            pipe = CogVideoXPipeline.from_pretrained(
+                resolve_model("cogvideox2b", SETTINGS.cogvideox_model),
+                torch_dtype=dtype, low_cpu_mem_usage=True,
+            )
         elif kind == "animate":
             from diffusers import AnimateDiffPipeline, DDIMScheduler, MotionAdapter
             adapter = MotionAdapter.from_pretrained(
@@ -138,6 +150,16 @@ def enhance_image(pipe, device, image, prompt: str, *, strength: float,
             generator=_generator(seed, device),
         )
     return result.images[0]
+
+
+def generate_cogvideo(pipe, device, prompt: str, *, frames: int,
+                      steps: int, seed: int | None):
+    with torch.inference_mode():
+        result = pipe(
+            prompt=prompt, num_frames=frames, num_inference_steps=steps,
+            guidance_scale=6.0, generator=_generator(seed, device),
+        )
+    return result.frames[0]
 
 
 def generate_animation(pipe, device, prompt: str, negative_prompt: str, *,

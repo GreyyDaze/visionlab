@@ -15,6 +15,8 @@ class Settings:
     pixart_model: str = "PixArt-alpha/PixArt-Sigma-XL-2-1024-MS"
     sdxl_model: str = "stabilityai/stable-diffusion-xl-base-1.0"
     sdxl_turbo_model: str = "stabilityai/sdxl-turbo"
+    sd35_model: str = "stabilityai/stable-diffusion-3.5-medium"
+    cogvideox_model: str = "THUDM/CogVideoX-2b"
     sdxl_lcm_lora: str = "latent-consistency/lcm-lora-sdxl"
     sd15_model: str = "runwayml/stable-diffusion-v1-5"
     animatediff_adapter: str = "guoyww/animatediff-motion-adapter-v1-5-2"
@@ -43,6 +45,8 @@ LOCAL_MODEL_REPOS = {
     "pixart": "PixArt-alpha/PixArt-Sigma-XL-2-1024-MS",
     "sdxl": "stabilityai/stable-diffusion-xl-base-1.0",
     "sdxl_turbo": "stabilityai/sdxl-turbo",
+    "sd35_medium": "stabilityai/stable-diffusion-3.5-medium",
+    "cogvideox2b": "THUDM/CogVideoX-2b",
     "sd15": "runwayml/stable-diffusion-v1-5",
     "animatediff": "guoyww/animatediff-motion-adapter-v1-5-2",
     "lcm_sdxl": "latent-consistency/lcm-lora-sdxl",
@@ -74,6 +78,16 @@ MODEL_REGISTRY = {
         "loader": "animate", "repo_key": "sd15",
         "adapter_key": "animatediff", "steps": 20, "size_gb": 4,
         "quality": "draft", "speed": "medium",
+    },
+    "sd35-medium": {
+        "label": "SD 3.5 Medium", "kind": "image", "output": "image",
+        "loader": "sd35", "repo_key": "sd35_medium",
+        "steps": 25, "size_gb": 8, "quality": "high", "speed": "medium",
+    },
+    "cogvideox-2b": {
+        "label": "CogVideoX 2B", "kind": "video", "output": "video",
+        "loader": "cogvideo", "repo_key": "cogvideox2b",
+        "steps": 50, "size_gb": 5, "quality": "good", "speed": "slow",
     },
 }
 
