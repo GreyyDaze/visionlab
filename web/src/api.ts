@@ -1,4 +1,4 @@
-import type { Job } from "./types";
+import type { ChainSpec, Job, ModelSpec } from "./types";
 
 // In dev, Vite proxies /api to VITE_API_URL so the browser never calls the
 // Kaggle tunnel directly (no CORS problem).
@@ -6,6 +6,18 @@ const API = import.meta.env.DEV ? "/api" : import.meta.env.VITE_API_URL || "/api
 
 function headers(token: string): HeadersInit {
   return { Authorization: `Bearer ${token}` };
+}
+
+export async function listModels(token: string): Promise<ModelSpec[]> {
+  const response = await fetch(`${API}/models`, { headers: headers(token) });
+  if (!response.ok) throw new Error(await response.text());
+  return response.json();
+}
+
+export async function listChains(token: string): Promise<ChainSpec[]> {
+  const response = await fetch(`${API}/chains`, { headers: headers(token) });
+  if (!response.ok) throw new Error(await response.text());
+  return response.json();
 }
 
 export async function submitJob(

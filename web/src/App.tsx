@@ -7,17 +7,16 @@ import JobCard from "./components/JobCard";
 import MemoryCard from "./components/MemoryCard";
 import Sidebar, { type Page } from "./components/Sidebar";
 import Topbar from "./components/Topbar";
-import { downloadAsset, getJob, listJobs, searchMemory, submitJob } from "./api";
-import type { Asset, Job } from "./types";
-
-const CHAINS = [
-  "simple-reel",
-  "concept-copy",
-  "quality-polish",
-  "best-concept",
-  "motion-reel",
-];
-const MODELS = ["pixart", "sdxl-lcm", "sdxl-turbo", "animate-sd15"];
+import {
+  downloadAsset,
+  getJob,
+  listChains,
+  listJobs,
+  listModels,
+  searchMemory,
+  submitJob,
+} from "./api";
+import type { Asset, ChainSpec, Job, ModelSpec } from "./types";
 
 const TITLES: Record<Page, [string, string]> = {
   dashboard: ["Hello, creator", "Here's what's happening in your studio today."],
@@ -34,8 +33,10 @@ export default function App() {
   const [goal, setGoal] = useState(
     "premium studio product photo of a ceramic mug on marble, soft light"
   );
-  const [chain, setChain] = useState(CHAINS[0]);
-  const [model, setModel] = useState(MODELS[0]);
+  const [chains, setChains] = useState<ChainSpec[]>([]);
+  const [models, setModels] = useState<ModelSpec[]>([]);
+  const [chain, setChain] = useState("simple-reel");
+  const [model, setModel] = useState("pixart");
   const [reference, setReference] = useState<File | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [current, setCurrent] = useState<Job | null>(null);
@@ -51,7 +52,16 @@ export default function App() {
   useEffect(() => {
     if (!token) return;
     listJobs(token).then(setJobs).catch((e) => setError(String(e)));
+    listModels(token).then(setModels).catch((e) => setError(String(e)));
+    listChains(token).then(setChains).catch((e) => setError(String(e)));
   }, [token]);
+
+  function handleChainChange(value: string) {
+    setChain(value);
+    const preferredKind = value === "motion-reel" ? "video" : "image";
+    const match = models.find((item) => item.kind === preferredKind);
+    if (match) setModel(match.name);
+  }
 
   useEffect(() => {
     if (poll.current) window.clearInterval(poll.current);
@@ -100,9 +110,11 @@ export default function App() {
     goal,
     setGoal,
     chain,
-    setChain,
+    onChainChange: handleChainChange,
     model,
     setModel,
+    models,
+    chains,
     reference,
     setReference,
     onGenerate: start,
@@ -161,8 +173,9 @@ export default function App() {
             )}
             {page === "chains" && (
               <ChainsCard
+                chains={chains}
                 onUse={(name, destination) => {
-                  setChain(name);
+                  handleChainChange(name);
                   setPage(destination);
                 }}
               />

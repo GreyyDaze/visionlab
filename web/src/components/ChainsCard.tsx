@@ -1,17 +1,12 @@
 import { ArrowRight, Workflow } from "lucide-react";
+import type { ChainSpec } from "../types";
 import type { Page } from "./Sidebar";
 
-const RECIPES: { name: string; description: string }[] = [
-  { name: "simple-reel", description: "Generate an image, then make a moving clip." },
-  { name: "concept-copy", description: "Learn from a reference video and remix it." },
-  { name: "quality-polish", description: "Generate, enhance the exact image, then animate." },
-  { name: "best-concept", description: "Find a reference online, learn, generate, polish." },
-  { name: "motion-reel", description: "Generate an image, then animate the subject." },
-];
-
 export default function ChainsCard({
+  chains,
   onUse,
 }: {
+  chains: ChainSpec[];
   onUse: (chain: string, page: Page) => void;
 }) {
   return (
@@ -27,7 +22,7 @@ export default function ChainsCard({
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        {RECIPES.map((recipe) => (
+        {chains.map((recipe) => (
           <div
             key={recipe.name}
             className="rounded-xl border border-stone-200 p-4 transition hover:border-teal-300"

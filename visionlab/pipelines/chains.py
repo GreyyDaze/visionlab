@@ -17,6 +17,14 @@ from .discover import discover
 from .enhance import enhance
 from .evolve import evolve, learn_concept
 
+CHAIN_DESCRIPTIONS = {
+    "simple-reel": "Generate an image, then make a moving clip with camera motion.",
+    "concept-copy": "Learn from a reference video and remix the concept.",
+    "quality-polish": "Generate a still, enhance that exact image, then make a Reel.",
+    "best-concept": "Find a reference online, learn, generate, polish, and animate.",
+    "motion-reel": "Generate an image, then animate the subject with AnimateDiff.",
+}
+
 CHAINS = {
     "simple-reel": [{"type": "generate"}, {"type": "video"}],
     "concept-copy": [{"type": "learn"}, {"type": "remix"}, {"type": "video"}],

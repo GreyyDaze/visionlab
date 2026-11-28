@@ -1,3 +1,18 @@
+export interface ModelSpec {
+  name: string;
+  kind: string;
+  loader: string;
+  steps: number;
+  size_gb: number;
+  quality: string;
+  speed: string;
+}
+
+export interface ChainSpec {
+  name: string;
+  description: string;
+}
+
 export interface JobStep {
   index: number;
   type: string;

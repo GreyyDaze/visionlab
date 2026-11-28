@@ -13,8 +13,10 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..core.config import MODEL_REGISTRY
 from ..core.errors import ValidationError
 from ..core.security import sanitize_text
+from ..pipelines.chains import CHAIN_DESCRIPTIONS
 from .db import Asset, Job, JobStep, get_session, init_db
 from .rag import add_case, guard_negative, search
 from .service import create_job, recover_stale_jobs, submit_job
@@ -65,6 +67,19 @@ class CaseRequest(BaseModel):
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok"}
+
+
+@app.get("/models", dependencies=[Depends(require_token)])
+def list_models() -> list[dict]:
+    return [{"name": name, **spec} for name, spec in MODEL_REGISTRY.items()]
+
+
+@app.get("/chains", dependencies=[Depends(require_token)])
+def list_chains() -> list[dict]:
+    return [
+        {"name": name, "description": description}
+        for name, description in CHAIN_DESCRIPTIONS.items()
+    ]
 
 
 @app.post("/jobs", dependencies=[Depends(require_token)])

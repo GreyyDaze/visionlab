@@ -1,21 +1,15 @@
 import { Sparkles, UploadCloud, WandSparkles } from "lucide-react";
-
-const CHAINS = [
-  "simple-reel",
-  "concept-copy",
-  "quality-polish",
-  "best-concept",
-  "motion-reel",
-];
-const MODELS = ["pixart", "sdxl-lcm", "sdxl-turbo", "animate-sd15"];
+import type { ChainSpec, ModelSpec } from "../types";
 
 export default function GenerateCard({
   goal,
   setGoal,
   chain,
-  setChain,
+  onChainChange,
   model,
   setModel,
+  models,
+  chains,
   reference,
   setReference,
   onGenerate,
@@ -26,9 +20,11 @@ export default function GenerateCard({
   goal: string;
   setGoal: (value: string) => void;
   chain: string;
-  setChain: (value: string) => void;
+  onChainChange: (value: string) => void;
   model: string;
   setModel: (value: string) => void;
+  models: ModelSpec[];
+  chains: ChainSpec[];
   reference: File | null;
   setReference: (value: File | null) => void;
   onGenerate: () => void;
@@ -36,6 +32,11 @@ export default function GenerateCard({
   error: string;
   tokenReady: boolean;
 }) {
+  const selectedModel = models.find((item) => item.name === model);
+  const selectedChain = chains.find((item) => item.name === chain);
+  const imageModels = models.filter((item) => item.kind === "image");
+  const videoModels = models.filter((item) => item.kind === "video");
+
   return (
     <section className="card p-5 lg:col-span-2">
       <div className="flex items-center gap-2">
@@ -71,14 +72,20 @@ export default function GenerateCard({
             </label>
             <select
               value={chain}
-              onChange={(event) => setChain(event.target.value)}
+              onChange={(event) => onChainChange(event.target.value)}
               className="field"
             >
-              {CHAINS.map((item) => (
-                <option key={item}>{item}</option>
+              {chains.map((item) => (
+                <option key={item.name} value={item.name}>
+                  {item.name}
+                </option>
               ))}
             </select>
+            <p className="mt-1 text-[11px] leading-relaxed text-stone-400">
+              {selectedChain?.description || "Select a chain"}
+            </p>
           </div>
+
           <div>
             <label className="mb-1.5 block text-xs font-medium text-stone-600">
               Model
@@ -88,10 +95,30 @@ export default function GenerateCard({
               onChange={(event) => setModel(event.target.value)}
               className="field"
             >
-              {MODELS.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
+              {imageModels.length > 0 && (
+                <optgroup label="Image models">
+                  {imageModels.map((item) => (
+                    <option key={item.name} value={item.name}>
+                      {item.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {videoModels.length > 0 && (
+                <optgroup label="Video models">
+                  {videoModels.map((item) => (
+                    <option key={item.name} value={item.name}>
+                      {item.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
+            <p className="mt-1 text-[11px] capitalize text-stone-400">
+              {selectedModel
+                ? `${selectedModel.kind} · ${selectedModel.quality} quality · ${selectedModel.speed} · ~${selectedModel.size_gb} GB`
+                : "Loading model info…"}
+            </p>
           </div>
         </div>
 
