@@ -1,11 +1,26 @@
 import type { ChainSpec, Job, ModelSpec } from "./types";
 
-// In dev, Vite proxies /api to VITE_API_URL so the browser never calls the
-// Kaggle tunnel directly (no CORS problem).
-const API = import.meta.env.DEV ? "/api" : import.meta.env.VITE_API_URL || "/api";
-
+const STORAGE_KEY = "visionlab_worker_url";
 const OFFLINE =
-  "Worker is offline. Restart the Kaggle notebook and send me the new tunnel URL.";
+  "Worker is offline. Restart the Kaggle notebook and paste the new tunnel URL in Settings.";
+
+export function getWorkerUrl(): string {
+  return (localStorage.getItem(STORAGE_KEY) || import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+}
+
+export function setWorkerUrl(url: string): void {
+  const clean = url.trim().replace(/\/$/, "");
+  if (clean) localStorage.setItem(STORAGE_KEY, clean);
+}
+
+export function clearWorkerUrl(): void {
+  localStorage.removeItem(STORAGE_KEY);
+}
+
+// Read on every call so changing the URL in Settings takes effect immediately.
+function base(): string {
+  return getWorkerUrl() || (import.meta.env.DEV ? "/api" : "/api");
+}
 
 function headers(token: string): HeadersInit {
   return { Authorization: `Bearer ${token}` };
@@ -14,7 +29,7 @@ function headers(token: string): HeadersInit {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API}${path}`, init);
+    response = await fetch(`${base()}${path}`, init);
   } catch {
     throw new Error(OFFLINE);
   }
@@ -27,7 +42,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export async function checkHealth(): Promise<boolean> {
   try {
-    const response = await fetch(`${API}/health`);
+    const response = await fetch(`${base()}/health`);
     return response.ok && (response.headers.get("content-type") || "").includes("json");
   } catch {
     return false;
@@ -79,7 +94,7 @@ export async function listJobs(token: string): Promise<Job[]> {
 export async function downloadAsset(token: string, id: number): Promise<void> {
   let response: Response;
   try {
-    response = await fetch(`${API}/assets/${id}/download`, {
+    response = await fetch(`${base()}/assets/${id}/download`, {
       headers: headers(token),
     });
   } catch {

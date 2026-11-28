@@ -1,15 +1,30 @@
-import { CheckCircle2, KeyRound, Server, XCircle } from "lucide-react";
+import { useState } from "react";
+import { CheckCircle2, KeyRound, Link2, Server, XCircle } from "lucide-react";
+import { clearWorkerUrl, getWorkerUrl, setWorkerUrl } from "../api";
 
 export default function SettingsPage({
   token,
   onToken,
   online,
+  onSaved,
 }: {
   token: string;
   onToken: (value: string) => void;
   online: boolean | null;
+  onSaved: () => void;
 }) {
-  const url = import.meta.env.VITE_API_URL || "not set";
+  const [url, setUrl] = useState(getWorkerUrl());
+
+  function save() {
+    setWorkerUrl(url);
+    onSaved();
+  }
+
+  function clear() {
+    clearWorkerUrl();
+    setUrl("");
+    onSaved();
+  }
 
   return (
     <div className="grid gap-5 lg:grid-cols-2">
@@ -20,7 +35,7 @@ export default function SettingsPage({
           </div>
           <div>
             <h2 className="text-base font-semibold tracking-tight">Connection</h2>
-            <p className="text-xs text-stone-500">Kaggle worker status</p>
+            <p className="text-xs text-stone-500">Kaggle worker URL and status</p>
           </div>
         </div>
 
@@ -36,22 +51,38 @@ export default function SettingsPage({
           <p className="mt-1 text-xs text-stone-500">
             {online === true
               ? "The dashboard can reach the API."
-              : "The Kaggle notebook stopped or the tunnel URL changed."}
+              : "Start the Kaggle notebook, then paste its new tunnel URL below."}
           </p>
         </div>
 
         <div className="mt-4">
-          <label className="mb-1.5 block text-xs font-medium text-stone-600">
+          <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-stone-600">
+            <Link2 size={14} />
             Worker URL
           </label>
-          <p className="break-all rounded-lg bg-stone-50 px-3 py-2 font-mono text-[11px] text-stone-500">
-            {url}
+          <input
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            placeholder="https://...trycloudflare.com"
+            className="field"
+          />
+          <div className="mt-2 flex gap-2">
+            <button onClick={save} className="btn-primary text-xs">
+              Save & reconnect
+            </button>
+            <button onClick={clear} className="btn-soft text-xs">
+              Clear
+            </button>
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-stone-400">
+            Saved only in this browser. Every API call uses the latest value
+            immediately — no restart needed.
           </p>
         </div>
 
         <div className="mt-4 rounded-lg bg-amber-50 p-4 text-xs leading-relaxed text-amber-900">
-          To reconnect: restart the Kaggle kernel, uncomment the pull line in the
-          first notebook cell, run all cells, then send me the new Worker URL.
+          The URL changes every Kaggle session. Restart the notebook, run all
+          cells, then paste the new URL here.
         </div>
       </section>
 

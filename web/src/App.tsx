@@ -169,7 +169,21 @@ export default function App() {
           )}
 
           {page === "settings" && (
-            <SettingsPage token={token} onToken={setToken} online={online} />
+            <SettingsPage
+              token={token}
+              onToken={setToken}
+              online={online}
+              onSaved={() => {
+                setOnline(null);
+                setError("");
+                checkHealth().then(setOnline);
+                if (token) {
+                  listModels(token).then(setModels).catch(() => setModels(FALLBACK_MODELS));
+                  listChains(token).then(setChains).catch(() => setChains(FALLBACK_CHAINS));
+                  listJobs(token).then(setJobs).catch((e) => setError(String(e)));
+                }
+              }}
+            />
           )}
 
           {page !== "settings" && (
