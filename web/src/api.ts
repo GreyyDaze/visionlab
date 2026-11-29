@@ -120,6 +120,32 @@ export async function deleteAsset(token: string, id: number): Promise<void> {
   await request(`/assets/${id}`, { method: "DELETE", headers: headers(token) });
 }
 
+export async function assetPreviewUrl(token: string, id: number): Promise<string> {
+  emit("visionlab:api-start");
+  try {
+    let response: Response;
+    try {
+      response = await fetch(`${base()}/assets/${id}/download`, {
+        headers: headers(token),
+      });
+    } catch {
+      throw new Error(OFFLINE);
+    }
+    if (!response.ok || (response.headers.get("content-type") || "").includes("text/html")) {
+      throw new Error(OFFLINE);
+    }
+    const blob = await response.blob();
+    const type = response.headers.get("content-type") || "";
+    // Storage returns octet-stream; tag it so <img> renders the PNG reliably.
+    const image = type.includes("octet-stream")
+      ? new Blob([blob], { type: "image/png" })
+      : blob;
+    return URL.createObjectURL(image);
+  } finally {
+    emit("visionlab:api-end");
+  }
+}
+
 export async function downloadAsset(token: string, id: number): Promise<void> {
   emit("visionlab:api-start");
   try {

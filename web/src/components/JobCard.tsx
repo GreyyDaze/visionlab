@@ -8,6 +8,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { Job, JobStep } from "../types";
+import AssetPreview from "./AssetPreview";
 
 const STATUS_TEXT: Record<string, string> = {
   queued: "Waiting",
@@ -81,9 +82,11 @@ function StepRow({
 }
 
 export default function JobCard({
+  token,
   job,
   onDownload,
 }: {
+  token: string;
   job: Job | null;
   onDownload: (id: number) => void;
 }) {
@@ -189,17 +192,31 @@ export default function JobCard({
       </div>
 
       {job.assets.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {job.assets.map((asset) => (
-            <button
-              key={asset.id}
-              onClick={() => onDownload(asset.id)}
-              className="btn-soft text-xs"
-            >
-              <Download size={14} />
-              {asset.kind} · {(asset.size / 1024).toFixed(0)} KB
-            </button>
-          ))}
+        <div className="mt-4 space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {job.assets
+              .filter((asset) => asset.kind === "image")
+              .map((asset) => (
+                <AssetPreview
+                  key={`preview-${asset.id}`}
+                  token={token}
+                  id={asset.id}
+                  kind={asset.kind}
+                />
+              ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {job.assets.map((asset) => (
+              <button
+                key={asset.id}
+                onClick={() => onDownload(asset.id)}
+                className="btn-soft text-xs"
+              >
+                <Download size={14} />
+                {asset.kind} · {(asset.size / 1024).toFixed(0)} KB
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </section>

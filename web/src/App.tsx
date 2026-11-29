@@ -260,6 +260,7 @@ export default function App() {
               <>
                 <GenerateCard {...generateProps} />
                 <JobCard
+                  token={token}
                   job={current}
                   onDownload={(id) => downloadAsset(token, id)}
                 />
@@ -271,6 +272,7 @@ export default function App() {
               <>
                 <GenerateCard {...generateProps} />
                 <JobCard
+                  token={token}
                   job={current}
                   onDownload={(id) => downloadAsset(token, id)}
                 />
@@ -279,6 +281,7 @@ export default function App() {
             {page === "library" && (
               <>
                 <AssetsCard
+                  token={token}
                   assets={assets}
                   onDownload={(id) => downloadAsset(token, id)}
                   onDelete={removeAsset}
@@ -298,6 +301,7 @@ export default function App() {
             {page === "memory" && <MemoryCard {...memoryProps} />}
             {page === "files" && (
               <AssetsCard
+                token={token}
                 assets={assets}
                 onDownload={(id) => downloadAsset(token, id)}
                 onDelete={removeAsset}
