@@ -27,12 +27,18 @@ export interface JobStep {
   status: string;
   output_path: string | null;
   scores: unknown;
+  error?: string | null;
+  started_at?: string | null;
+  finished_at?: string | null;
 }
 
 export interface Asset {
   id: number;
   kind: string;
   size: number;
+  mime?: string;
+  filename?: string;
+  created_at?: string | null;
 }
 
 export interface Job {
@@ -42,6 +48,10 @@ export interface Job {
   model: string;
   status: string;
   error: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  started_at?: string | null;
+  finished_at?: string | null;
   steps: JobStep[];
   assets: Asset[];
 }

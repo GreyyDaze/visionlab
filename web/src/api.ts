@@ -120,7 +120,11 @@ export async function deleteAsset(token: string, id: number): Promise<void> {
   await request(`/assets/${id}`, { method: "DELETE", headers: headers(token) });
 }
 
-export async function assetPreviewUrl(token: string, id: number): Promise<string> {
+export async function assetPreviewUrl(
+  token: string,
+  id: number,
+  mime = ""
+): Promise<string> {
   emit("visionlab:api-start");
   try {
     let response: Response;
@@ -135,18 +139,19 @@ export async function assetPreviewUrl(token: string, id: number): Promise<string
       throw new Error(OFFLINE);
     }
     const blob = await response.blob();
-    const type = response.headers.get("content-type") || "";
-    // Storage returns octet-stream; tag it so <img> renders the PNG reliably.
-    const image = type.includes("octet-stream")
-      ? new Blob([blob], { type: "image/png" })
-      : blob;
-    return URL.createObjectURL(image);
+    // Storage returns octet-stream; tag the blob so <img>/<video> render it.
+    const typed = mime && blob.type !== mime ? new Blob([blob], { type: mime }) : blob;
+    return URL.createObjectURL(typed);
   } finally {
     emit("visionlab:api-end");
   }
 }
 
-export async function downloadAsset(token: string, id: number): Promise<void> {
+export async function downloadAsset(
+  token: string,
+  id: number,
+  filename?: string
+): Promise<void> {
   emit("visionlab:api-start");
   try {
     let response: Response;
@@ -164,7 +169,7 @@ export async function downloadAsset(token: string, id: number): Promise<void> {
     const url = URL.createObjectURL(await response.blob());
     const link = document.createElement("a");
     link.href = url;
-    link.download = `asset-${id}`;
+    link.download = filename || `asset-${id}`;
     link.click();
     URL.revokeObjectURL(url);
   } finally {

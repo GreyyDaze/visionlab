@@ -10,7 +10,7 @@ export default function AssetsCard({
 }: {
   token: string;
   assets: Asset[];
-  onDownload: (id: number) => void;
+  onDownload: (id: number, filename?: string) => void;
   onDelete: (id: number) => void;
 }) {
   return (
@@ -37,23 +37,21 @@ export default function AssetsCard({
             className="flex items-center justify-between gap-3 py-3 text-sm"
           >
             <div className="flex min-w-0 items-center gap-3">
-              {asset.kind === "image" && (
-                <div className="w-24 shrink-0">
-                  <AssetPreview token={token} id={asset.id} kind={asset.kind} compact />
-                </div>
-              )}
+              <div className="w-24 shrink-0">
+                <AssetPreview token={token} asset={asset} compact />
+              </div>
               <div>
                 <span className="font-medium capitalize text-stone-800">
                   {asset.kind}
                 </span>
                 <span className="ml-2 text-xs text-stone-400">
-                  {(asset.size / 1024).toFixed(0)} KB
+                  {asset.filename} · {(asset.size / 1024).toFixed(0)} KB
                 </span>
               </div>
             </div>
             <div className="flex gap-2">
               <button
-                onClick={() => onDownload(asset.id)}
+                onClick={() => onDownload(asset.id, asset.filename)}
                 className="btn-soft text-xs"
               >
                 <Download size={14} />

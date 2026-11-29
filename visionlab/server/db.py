@@ -43,6 +43,12 @@ class Job(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
     )
+    started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class JobStep(Base):
@@ -56,6 +62,12 @@ class JobStep(Base):
     output_path: Mapped[str | None] = mapped_column(Text, nullable=True)
     scores: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
 
 class Asset(Base):
@@ -117,11 +129,39 @@ ENGINE = _engine()
 SESSION_FACTORY = sessionmaker(bind=ENGINE, expire_on_commit=False)
 
 
+def _ensure_column(table: str, column: str, definition: str) -> None:
+    """Add a column to an existing table without touching current rows."""
+    with ENGINE.begin() as connection:
+        if SETTINGS.database_url.startswith("sqlite"):
+            existing = {
+                row[1] for row in connection.exec_driver_sql(f"PRAGMA table_info({table})")
+            }
+        else:
+            existing = {
+                row[0]
+                for row in connection.execute(
+                    text(
+                        "SELECT column_name FROM information_schema.columns "
+                        "WHERE table_name = :name"
+                    ),
+                    {"name": table},
+                )
+            }
+        if column not in existing:
+            connection.exec_driver_sql(
+                f"ALTER TABLE {table} ADD COLUMN {column} {definition}"
+            )
+
+
 def init_db() -> None:
     if not SETTINGS.database_url.startswith("sqlite"):
         with ENGINE.begin() as connection:
             connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(ENGINE)
+    _ensure_column("jobs", "started_at", "TIMESTAMP WITH TIME ZONE")
+    _ensure_column("jobs", "finished_at", "TIMESTAMP WITH TIME ZONE")
+    _ensure_column("job_steps", "started_at", "TIMESTAMP WITH TIME ZONE")
+    _ensure_column("job_steps", "finished_at", "TIMESTAMP WITH TIME ZONE")
 
 
 def get_session() -> Iterator[Session]:

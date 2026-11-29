@@ -87,6 +87,7 @@ export default function App() {
         setCurrent((previous) =>
           previous ??
           items.find((item) => ["queued", "running"].includes(item.status)) ??
+          items[0] ??
           null
         );
       })
@@ -245,6 +246,7 @@ export default function App() {
         setCurrent((previous) =>
           previous ??
           items.find((item) => ["queued", "running"].includes(item.status)) ??
+          items[0] ??
           null
         );
       })
@@ -262,9 +264,15 @@ export default function App() {
                 <JobCard
                   token={token}
                   job={current}
-                  onDownload={(id) => downloadAsset(token, id)}
+                  onDownload={(id, name) => downloadAsset(token, id, name)}
                 />
-                <HistoryCard jobs={jobs} onDelete={removeJob} />
+                <HistoryCard
+                  token={token}
+                  jobs={jobs}
+                  onDelete={removeJob}
+                  onDownload={(id, name) => downloadAsset(token, id, name)}
+                  onDeleteAsset={removeAsset}
+                />
                 <MemoryCard {...memoryProps} />
               </>
             )}
@@ -274,7 +282,14 @@ export default function App() {
                 <JobCard
                   token={token}
                   job={current}
-                  onDownload={(id) => downloadAsset(token, id)}
+                  onDownload={(id, name) => downloadAsset(token, id, name)}
+                />
+                <HistoryCard
+                  token={token}
+                  jobs={jobs}
+                  onDelete={removeJob}
+                  onDownload={(id, name) => downloadAsset(token, id, name)}
+                  onDeleteAsset={removeAsset}
                 />
               </>
             )}
@@ -283,10 +298,16 @@ export default function App() {
                 <AssetsCard
                   token={token}
                   assets={assets}
-                  onDownload={(id) => downloadAsset(token, id)}
+                  onDownload={(id, name) => downloadAsset(token, id, name)}
                   onDelete={removeAsset}
                 />
-                <HistoryCard jobs={jobs} onDelete={removeJob} />
+                <HistoryCard
+                  token={token}
+                  jobs={jobs}
+                  onDelete={removeJob}
+                  onDownload={(id, name) => downloadAsset(token, id, name)}
+                  onDeleteAsset={removeAsset}
+                />
               </>
             )}
             {page === "chains" && (
@@ -300,12 +321,21 @@ export default function App() {
             )}
             {page === "memory" && <MemoryCard {...memoryProps} />}
             {page === "files" && (
-              <AssetsCard
-                token={token}
-                assets={assets}
-                onDownload={(id) => downloadAsset(token, id)}
-                onDelete={removeAsset}
-              />
+              <>
+                <AssetsCard
+                  token={token}
+                  assets={assets}
+                  onDownload={(id, name) => downloadAsset(token, id, name)}
+                  onDelete={removeAsset}
+                />
+                <HistoryCard
+                  token={token}
+                  jobs={jobs}
+                  onDelete={removeJob}
+                  onDownload={(id, name) => downloadAsset(token, id, name)}
+                  onDeleteAsset={removeAsset}
+                />
+              </>
             )}
           </div>
           )}

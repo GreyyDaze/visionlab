@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from ..core.config import MODEL_REGISTRY
 from ..core.errors import ValidationError
 from ..core.security import sanitize_text
-from ..pipelines.chains import CHAIN_DESCRIPTIONS, STEP_INFO
+from ..pipelines.chains import CHAINS, CHAIN_DESCRIPTIONS, STEP_INFO
 from .db import Asset, Job, JobStep, get_session, init_db
 from .rag import add_case, guard_negative, search
 from .service import create_job, recover_stale_jobs, submit_job
@@ -110,11 +110,82 @@ def post_job(request: JobRequest, session: Session = Depends(get_session)) -> di
     return {"id": job.id, "status": job.status}
 
 
+def _iso(value) -> str | None:
+    if value is None:
+        return None
+    return value.isoformat()
+
+
+def _step_dict(
+    index: int,
+    type_: str,
+    status: str,
+    output_path: str | None = None,
+    scores: dict | None = None,
+    error: str | None = None,
+    started_at: str | None = None,
+    finished_at: str | None = None,
+) -> dict:
+    return {
+        "index": index,
+        "type": type_,
+        "status": status,
+        "title": STEP_INFO.get(type_, {}).get("title", type_),
+        "description": STEP_INFO.get(type_, {}).get(
+            "description", "Working on this step."
+        ),
+        "output_path": output_path,
+        "scores": scores,
+        "error": error,
+        "started_at": started_at,
+        "finished_at": finished_at,
+    }
+
+
+def _job_steps(job: Job, recorded: dict[int, JobStep]) -> list[dict]:
+    """Show every recipe step, including steps from jobs created before seeding."""
+    recipe = CHAINS.get(job.chain, [])
+    rows: list[dict] = []
+    for index, spec in enumerate(recipe):
+        step = recorded.get(index)
+        if step is None:
+            rows.append(
+                _step_dict(
+                    index,
+                    spec["type"],
+                    "done" if job.status == "done" else "queued",
+                    started_at=_iso(job.started_at),
+                    finished_at=_iso(job.finished_at),
+                )
+            )
+        else:
+            rows.append(
+                _step_dict(
+                    index, step.type, step.status, step.output_path, step.scores,
+                    step.error, _iso(step.started_at), _iso(step.finished_at),
+                )
+            )
+    for index, step in recorded.items():
+        if index >= len(recipe):
+            rows.append(
+                _step_dict(
+                    index, step.type, step.status, step.output_path, step.scores,
+                    step.error, _iso(step.started_at), _iso(step.finished_at),
+                )
+            )
+    return sorted(rows, key=lambda item: item["index"])
+
+
 def _serialize_job(session: Session, job: Job) -> dict:
-    steps = session.scalars(
-        select(JobStep).where(JobStep.job_id == job.id).order_by(JobStep.index)
+    recorded = {
+        step.index: step
+        for step in session.scalars(
+            select(JobStep).where(JobStep.job_id == job.id).order_by(JobStep.index)
+        )
+    }
+    assets = session.scalars(
+        select(Asset).where(Asset.job_id == job.id).order_by(Asset.id)
     ).all()
-    assets = session.scalars(select(Asset).where(Asset.job_id == job.id)).all()
     return {
         "id": job.id,
         "goal": job.goal,
@@ -122,22 +193,20 @@ def _serialize_job(session: Session, job: Job) -> dict:
         "model": job.model,
         "status": job.status,
         "error": job.error,
-        "steps": [
-            {
-                "index": step.index,
-                "type": step.type,
-                "status": step.status,
-                "title": STEP_INFO.get(step.type, {}).get("title", step.type),
-                "description": STEP_INFO.get(step.type, {}).get(
-                    "description", "Working on this step."
-                ),
-                "output_path": step.output_path,
-                "scores": step.scores,
-            }
-            for step in steps
-        ],
+        "created_at": _iso(job.created_at),
+        "updated_at": _iso(job.updated_at),
+        "started_at": _iso(job.started_at),
+        "finished_at": _iso(job.finished_at),
+        "steps": _job_steps(job, recorded),
         "assets": [
-            {"id": asset.id, "kind": asset.kind, "size": asset.size}
+            {
+                "id": asset.id,
+                "kind": asset.kind,
+                "size": asset.size,
+                "mime": asset.mime,
+                "filename": Path(asset.path).name,
+                "created_at": _iso(asset.created_at),
+            }
             for asset in assets
         ],
     }
@@ -146,7 +215,7 @@ def _serialize_job(session: Session, job: Job) -> dict:
 @app.get("/jobs", dependencies=[Depends(require_token)])
 def list_jobs(session: Session = Depends(get_session)) -> list[dict]:
     recover_stale_jobs()
-    jobs = session.scalars(select(Job).order_by(Job.created_at.desc()).limit(100))
+    jobs = session.scalars(select(Job).order_by(Job.created_at.desc()).limit(500))
     return [_serialize_job(session, job) for job in jobs]
 
 

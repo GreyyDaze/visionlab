@@ -21,6 +21,20 @@ from .settings import SETTINGS
 
 EXECUTOR = ThreadPoolExecutor(max_workers=SETTINGS.job_workers, thread_name_prefix="visionlab-job")
 
+MIME_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".mp4": "video/mp4",
+    ".mov": "video/quicktime",
+    ".webm": "video/webm",
+}
+
+
+def _mime_for(path: Path) -> str:
+    return MIME_TYPES.get(path.suffix.lower(), "application/octet-stream")
+
 
 def create_job(session: Session, goal: str, chain: str, model: str,
                reference_path: str | None = None) -> Job:
@@ -37,6 +51,10 @@ def create_job(session: Session, goal: str, chain: str, model: str,
         reference_path=reference_path,
     )
     session.add(job)
+    # Seed every step up front so short chains are visible before, during and
+    # after execution — even if they finish between two UI polls.
+    for index, step in enumerate(CHAINS[chain]):
+        session.add(JobStep(job_id=job.id, index=index, type=step["type"], status="queued"))
     session.add(Audit(action="job.created", detail={"chain": chain, "model": model}))
     session.commit()
     return job
@@ -52,10 +70,12 @@ def _run_job(job_id: str) -> None:
         if job is None:
             return
         job.status = "running"
+        job.started_at = datetime.now(timezone.utc)
         session.commit()
         current_step = {"index": 0, "type": "unknown"}
 
         def on_step(index, step_type, status, result):
+            now = datetime.now(timezone.utc)
             current_step.update(index=index, type=step_type)
             step = session.scalars(
                 select(JobStep).where(
@@ -67,6 +87,14 @@ def _run_job(job_id: str) -> None:
                 session.add(step)
             step.type = step_type
             step.status = status
+            if status == "running" and step.started_at is None:
+                step.started_at = now
+            if status in ("done", "failed"):
+                if step.started_at is None:
+                    step.started_at = now
+                step.finished_at = now
+            if status == "failed":
+                step.error = (result or {}).get("error") if isinstance(result, dict) else None
             if result:
                 output = (
                     result.get("image") or result.get("video") or result.get("reference")
@@ -82,13 +110,22 @@ def _run_job(job_id: str) -> None:
                     path = Path(value)
                     if not path.exists():
                         continue
+                    resolved = str(path.resolve())
+                    duplicate = session.scalars(
+                        select(Asset).where(
+                            Asset.job_id == job.id, Asset.path == resolved
+                        )
+                    ).first()
+                    if duplicate:
+                        continue
                     key_name = f"{job.id}/{path.name}"
                     storage_key = None
                     if storage.configured():
                         storage_key = storage.upload_file(path, key_name)
                     session.add(Asset(
-                        job_id=job.id, kind=name, path=str(path.resolve()),
+                        job_id=job.id, kind=name, path=resolved,
                         storage_key=storage_key, size=path.stat().st_size,
+                        mime=_mime_for(path),
                     ))
                 session.commit()
 
@@ -117,12 +154,15 @@ def _run_job(job_id: str) -> None:
             )
             add_case(session, f"{job.goal} :: {context}", verified=True)
             job.status = "done"
+            job.finished_at = datetime.now(timezone.utc)
             session.add(Audit(action="job.done", detail={"job_id": job.id}))
         except Exception as exc:
             job.status = "failed"
             job.error = str(exc)[:500]
+            job.finished_at = datetime.now(timezone.utc)
             on_step(
-                current_step["index"], current_step["type"], "failed", None
+                current_step["index"], current_step["type"], "failed",
+                {"error": job.error},
             )
             logger.exception("Job %s failed", job_id)
             session.add(Audit(action="job.failed", detail={"job_id": job.id, "error": job.error}))
@@ -145,4 +185,14 @@ def recover_stale_jobs() -> None:
             if updated < cutoff:
                 job.status = "failed"
                 job.error = "Interrupted by worker restart"
+                job.finished_at = datetime.now(timezone.utc)
+                for step in session.scalars(
+                    select(JobStep).where(
+                        JobStep.job_id == job.id,
+                        JobStep.status.in_(["queued", "running"]),
+                    )
+                ):
+                    step.status = "failed"
+                    step.error = job.error
+                    step.finished_at = job.finished_at
         session.commit()

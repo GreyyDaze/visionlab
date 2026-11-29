@@ -7,6 +7,7 @@ import {
   Loader2,
   XCircle,
 } from "lucide-react";
+import { jobDuration, stepDuration } from "../format";
 import type { Job, JobStep } from "../types";
 import AssetPreview from "./AssetPreview";
 
@@ -27,16 +28,19 @@ function StatusIcon({ status }: { status: string }) {
 function StepRow({
   step,
   model,
+  now,
   open,
   onToggle,
 }: {
   step: JobStep;
   model: string;
+  now: number;
   open: boolean;
   onToggle: () => void;
 }) {
   const title = step.title || step.type;
   const detail = step.description || "Working on this step.";
+  const elapsed = stepDuration(step, now);
 
   return (
     <div className="rounded-lg border border-stone-200/80 bg-white">
@@ -53,6 +57,7 @@ function StepRow({
         <span className="flex shrink-0 items-center gap-2">
           <span className="text-[11px] text-stone-500">
             {STATUS_TEXT[step.status] || step.status}
+            {elapsed && <span className="ml-1.5 text-stone-400">· {elapsed}</span>}
           </span>
           <ChevronDown
             size={14}
@@ -65,6 +70,7 @@ function StepRow({
         <div className="space-y-2 border-t border-stone-100 px-3 py-3 text-[11px] leading-relaxed text-stone-500">
           <p>{detail}</p>
           <p>Model: {model}</p>
+          {step.error && <p className="text-rose-600">Error: {step.error}</p>}
           {step.output_path && (
             <p className="break-all font-mono text-stone-400">
               Output: {step.output_path}
@@ -88,13 +94,20 @@ export default function JobCard({
 }: {
   token: string;
   job: Job | null;
-  onDownload: (id: number) => void;
+  onDownload: (id: number, filename?: string) => void;
 }) {
   const [openSteps, setOpenSteps] = useState<number[]>([]);
+  const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
     if (job) setOpenSteps(job.steps.map((step) => step.index));
   }, [job?.id, job?.steps.length]);
+
+  useEffect(() => {
+    if (!job || job.status !== "running") return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [job?.id, job?.status]);
 
   function toggle(index: number) {
     setOpenSteps((current) =>
@@ -129,6 +142,7 @@ export default function JobCard({
   }
 
   const finished = job.steps.filter((step) => step.status === "done").length;
+  const timing = jobDuration(job, now);
 
   return (
     <section className="card p-5">
@@ -139,7 +153,10 @@ export default function JobCard({
           </div>
           <div>
             <h2 className="text-base font-semibold tracking-tight">Current job</h2>
-            <p className="text-xs text-stone-500">Live progress from the worker</p>
+            <p className="text-xs text-stone-500">
+              Live progress from the worker
+              {timing && <span className="ml-1.5 font-medium text-teal-700">· {timing}</span>}
+            </p>
           </div>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-medium text-stone-700">
@@ -185,6 +202,7 @@ export default function JobCard({
             key={step.index}
             step={step}
             model={job.model}
+            now={now}
             open={openSteps.includes(step.index)}
             onToggle={() => toggle(step.index)}
           />
@@ -194,22 +212,15 @@ export default function JobCard({
       {job.assets.length > 0 && (
         <div className="mt-4 space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            {job.assets
-              .filter((asset) => asset.kind === "image")
-              .map((asset) => (
-                <AssetPreview
-                  key={`preview-${asset.id}`}
-                  token={token}
-                  id={asset.id}
-                  kind={asset.kind}
-                />
-              ))}
+            {job.assets.map((asset) => (
+              <AssetPreview key={`preview-${asset.id}`} token={token} asset={asset} />
+            ))}
           </div>
           <div className="flex flex-wrap gap-2">
             {job.assets.map((asset) => (
               <button
                 key={asset.id}
-                onClick={() => onDownload(asset.id)}
+                onClick={() => onDownload(asset.id, asset.filename)}
                 className="btn-soft text-xs"
               >
                 <Download size={14} />
