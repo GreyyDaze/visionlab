@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, KeyRound, Link2, Server, XCircle } from "lucide-react";
-import { clearWorkerUrl, getVersion, getWorkerUrl, setWorkerUrl } from "../api";
+import {
+  clearWorkerUrl,
+  getVersion,
+  getWorkerUrl,
+  setWorkerUrl,
+  validWorkerUrl,
+} from "../api";
 
 export default function SettingsPage({
   token,
@@ -15,12 +21,18 @@ export default function SettingsPage({
 }) {
   const [url, setUrl] = useState(getWorkerUrl());
   const [build, setBuild] = useState("checking…");
+  const [urlError, setUrlError] = useState("");
 
   useEffect(() => {
     getVersion().then((value) => setBuild(`${value.version} (${value.commit})`));
   }, [online]);
 
   function save() {
+    if (url.trim() && !validWorkerUrl(url)) {
+      setUrlError("Enter a full URL starting with https://");
+      return;
+    }
+    setUrlError("");
     setWorkerUrl(url);
     onSaved();
   }
@@ -51,12 +63,18 @@ export default function SettingsPage({
             ) : (
               <XCircle size={16} className="text-rose-600" />
             )}
-            {online === true ? "Worker online" : "Worker offline"}
+            {online === true
+              ? "Connected"
+              : !token
+                ? "Token needed"
+                : "Worker offline"}
           </div>
           <p className="mt-1 text-xs text-stone-500">
             {online === true
-              ? "The dashboard can reach the API."
-              : "Start the Kaggle notebook, then paste its new tunnel URL below."}
+              ? "The dashboard can reach the API with your token."
+              : !token
+                ? "Paste DASHBOARD_TOKEN in Access to the right."
+                : "Start the Kaggle notebook, then paste its new tunnel URL below."}
           </p>
           <p className="mt-2 font-mono text-[11px] text-stone-400">
             Worker build: {build}
@@ -82,6 +100,7 @@ export default function SettingsPage({
               Clear
             </button>
           </div>
+          {urlError && <p className="mt-2 text-[11px] text-rose-600">{urlError}</p>}
           <p className="mt-2 text-[11px] leading-relaxed text-stone-400">
             Saved only in this browser. Every API call uses the latest value
             immediately — no restart needed.
@@ -113,12 +132,25 @@ export default function SettingsPage({
             type="password"
             value={token}
             onChange={(event) => onToken(event.target.value)}
-            placeholder="Paste DASHBOARD_TOKEN from .env"
+            placeholder="Paste DASHBOARD_TOKEN from Kaggle Secrets"
             className="field"
           />
-          <p className="mt-2 text-[11px] leading-relaxed text-stone-400">
-            The token is kept only in this browser session. It is never added to
-            the repository.
+          <div className="mt-2 flex items-center gap-3">
+            <p className="text-[11px] leading-relaxed text-stone-400">
+              Saved only in this browser. Never added to the repository.
+            </p>
+            {token && (
+              <button
+                onClick={() => onToken("")}
+                className="shrink-0 text-[11px] text-rose-600 hover:underline"
+              >
+                Forget token
+              </button>
+            )}
+          </div>
+          <p className="mt-3 rounded-lg bg-stone-50 p-3 text-[11px] leading-relaxed text-stone-500">
+            Find it in Kaggle → Notebook Settings → Secrets → DASHBOARD_TOKEN.
+            The same value is used by the worker to protect the API.
           </p>
         </div>
       </section>

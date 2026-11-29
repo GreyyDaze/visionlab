@@ -18,6 +18,17 @@ const STATUS_TEXT: Record<string, string> = {
   failed: "Failed",
 };
 
+function friendlyError(raw: string): string {
+  const text = raw.toLowerCase();
+  if (text.includes("reference video") || text.includes("reference"))
+    return "This recipe needs a reference video. Upload one in Create and try again.";
+  if (text.includes("out of memory") || text.includes("cuda oom"))
+    return "The GPU ran out of memory. Try a lighter model or a smaller image, then retry.";
+  if (text.includes("gated repo") || text.includes("hf_token"))
+    return "This model needs a Hugging Face token. Choose SDXL + LCM instead.";
+  return "Generation did not finish. Retry with the same settings, or change the goal or model.";
+}
+
 function StatusIcon({ status }: { status: string }) {
   if (status === "done") return <CheckCircle2 size={15} className="text-teal-600" />;
   if (status === "failed") return <XCircle size={15} className="text-rose-600" />;
@@ -71,15 +82,18 @@ function StepRow({
           <p>{detail}</p>
           <p>Model: {model}</p>
           {step.error && <p className="text-rose-600">Error: {step.error}</p>}
-          {step.output_path && (
-            <p className="break-all font-mono text-stone-400">
-              Output: {step.output_path}
-            </p>
-          )}
-          {step.scores && (
-            <pre className="whitespace-pre-wrap font-mono text-stone-400">
-              {JSON.stringify(step.scores, null, 2)}
-            </pre>
+          {(step.output_path || step.scores) && (
+            <details className="text-stone-400">
+              <summary className="cursor-pointer">Technical details</summary>
+              {step.output_path && (
+                <p className="mt-1 break-all font-mono text-[10px]">{step.output_path}</p>
+              )}
+              {step.scores && (
+                <pre className="mt-1 whitespace-pre-wrap font-mono text-[10px]">
+                  {JSON.stringify(step.scores, null, 2)}
+                </pre>
+              )}
+            </details>
           )}
         </div>
       )}
@@ -90,10 +104,12 @@ function StepRow({
 export default function JobCard({
   token,
   job,
+  onRetry,
   onDownload,
 }: {
   token: string;
   job: Job | null;
+  onRetry: (job: Job) => void;
   onDownload: (id: number, filename?: string) => void;
 }) {
   const [openSteps, setOpenSteps] = useState<number[]>([]);
@@ -154,7 +170,11 @@ export default function JobCard({
           <div>
             <h2 className="text-base font-semibold tracking-tight">Current job</h2>
             <p className="text-xs text-stone-500">
-              Live progress from the worker
+              {job.progress && job.status === "running" ? (
+                <span className="font-medium text-teal-700">{job.progress}</span>
+              ) : (
+                "Live progress from the worker"
+              )}
               {timing && <span className="ml-1.5 font-medium text-teal-700">· {timing}</span>}
             </p>
           </div>
@@ -191,9 +211,16 @@ export default function JobCard({
       </div>
 
       {job.error && (
-        <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
-          {job.error}
-        </p>
+        <div className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
+          <p>{friendlyError(job.error)}</p>
+          <button onClick={() => onRetry(job)} className="btn-soft mt-2 text-xs">
+            Try again with the same settings
+          </button>
+          <details className="mt-2 text-[11px] text-rose-500">
+            <summary className="cursor-pointer">Technical details</summary>
+            <p className="mt-1 break-words font-mono">{job.error}</p>
+          </details>
+        </div>
       )}
 
       <div className="mt-4 h-72 space-y-2 overflow-y-auto pr-1">

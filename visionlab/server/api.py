@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import uuid
 from pathlib import Path
 from typing import Iterator
 
@@ -193,6 +194,7 @@ def _serialize_job(session: Session, job: Job) -> dict:
         "model": job.model,
         "status": job.status,
         "error": job.error,
+        "progress": job.progress,
         "created_at": _iso(job.created_at),
         "updated_at": _iso(job.updated_at),
         "started_at": _iso(job.started_at),
@@ -239,9 +241,24 @@ async def upload_reference(file: UploadFile = File(...)) -> dict:
         raise HTTPException(413, "File too large")
     directory = SETTINGS.data_dir / "uploads"
     directory.mkdir(parents=True, exist_ok=True)
-    target = directory / name
+    target = directory / f"{uuid.uuid4().hex}_{name}"
     target.write_bytes(payload)
     return {"path": str(target)}
+
+
+def _remove_asset_files(asset: Asset) -> None:
+    """Best-effort cleanup of the local copy and the stored object."""
+    try:
+        path = Path(asset.path)
+        if path.is_file():
+            path.unlink()
+    except OSError:
+        pass
+    if asset.storage_key and storage.configured():
+        try:
+            storage.delete_file(asset.storage_key)
+        except Exception:
+            pass
 
 
 @app.delete("/jobs/{job_id}", dependencies=[Depends(require_token)])
@@ -252,6 +269,7 @@ def delete_job(job_id: str, session: Session = Depends(get_session)) -> dict:
     for step in session.scalars(select(JobStep).where(JobStep.job_id == job_id)):
         session.delete(step)
     for asset in session.scalars(select(Asset).where(Asset.job_id == job_id)):
+        _remove_asset_files(asset)
         session.delete(asset)
     session.delete(job)
     session.commit()
@@ -263,6 +281,7 @@ def delete_asset(asset_id: int, session: Session = Depends(get_session)) -> dict
     asset = session.get(Asset, asset_id)
     if asset is None:
         raise HTTPException(404, "Asset not found")
+    _remove_asset_files(asset)
     session.delete(asset)
     session.commit()
     return {"deleted": asset_id}

@@ -67,7 +67,7 @@ def evolve(goal: str, reference: str | Path | None, out: str | Path, *,
            rounds: int = 2, candidates: int = 4, size: int | None = None,
            steps: int | None = None, generator_kind: str = "pixart",
            seed: int = 0, memory_path: str | Path = "evolution_memory.json",
-           on_candidate: Callable[[int, int], None] | None = None) -> dict:
+           on_candidate: Callable[[int, int, int, int], None] | None = None) -> dict:
     goal = sanitize_text(goal)
     size = size or SETTINGS.default_size
     steps = steps or SETTINGS.default_steps
@@ -119,7 +119,7 @@ def evolve(goal: str, reference: str | Path | None, out: str | Path, *,
                     best_overall = {**record, "image": image.copy()}
                 logger.info("candidate %d: %s", index, scores["total"])
                 if on_candidate:
-                    on_candidate(round_index + 1, index + 1)
+                    on_candidate(round_index + 1, index + 1, candidates * rounds, rounds)
 
             memory.extend(round_records)
             round_best = max(round_records, key=lambda record: record["scores"]["total"])

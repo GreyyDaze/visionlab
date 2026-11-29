@@ -22,7 +22,7 @@ const NAV: { label: string; icon: LucideIcon; page: Page }[] = [
   { label: "Dashboard", icon: LayoutDashboard, page: "dashboard" },
   { label: "Generate", icon: Sparkles, page: "generate" },
   { label: "Library", icon: Images, page: "library" },
-  { label: "Chains", icon: Workflow, page: "chains" },
+  { label: "Recipes", icon: Workflow, page: "chains" },
   { label: "Memory", icon: Brain, page: "memory" },
   { label: "Files", icon: FolderOpen, page: "files" },
   { label: "Settings", icon: Settings, page: "settings" },
@@ -119,7 +119,7 @@ export default function Sidebar({
             {status}
           </div>
           <div className="mt-1 text-[11px] text-stone-500">
-            {!tokenReady ? "Add your token at the top" : hint}
+            {!tokenReady ? "Add your token in Settings" : hint}
           </div>
         </div>
       </div>

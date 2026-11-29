@@ -13,6 +13,7 @@ import {
   deleteJob,
   downloadAsset,
   getJob,
+  getWorkerUrl,
   listChains,
   listJobs,
   listModels,
@@ -27,15 +28,21 @@ const TITLES: Record<Page, [string, string]> = {
   dashboard: ["Hello, creator", "Here's what's happening in your studio today."],
   generate: ["Generate", "Create a new image or video from a goal."],
   library: ["Library", "Everything you've generated, in one place."],
-  chains: ["Chains", "Multi-step recipes built from the models."],
+  chains: ["Recipes", "Multi-step recipes built from the models."],
   memory: ["Memory", "Search what the system has learned."],
   files: ["Files", "Download your generated assets."],
   settings: ["Settings", "Connection and access settings."],
 };
 
+const REFERENCE_REQUIRED = ["concept-copy", "best-concept"];
+
+function errorMessage(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
 export default function App() {
   const [page, setPage] = useState<Page>("dashboard");
-  const [token, setToken] = useState(sessionStorage.getItem("token") || "");
+  const [token, setToken] = useState(localStorage.getItem("visionlab_token") || "");
   const [goal, setGoal] = useState(
     "premium studio product photo of a ceramic mug on marble, soft light"
   );
@@ -54,7 +61,8 @@ export default function App() {
   const poll = useRef<number | null>(null);
 
   useEffect(() => {
-    sessionStorage.setItem("token", token);
+    if (token) localStorage.setItem("visionlab_token", token);
+    else localStorage.removeItem("visionlab_token");
   }, [token]);
 
   useEffect(() => {
@@ -70,14 +78,14 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    const refresh = () => checkHealth().then((value) => active && setOnline(value));
+    const refresh = () => checkHealth(token).then((value) => active && setOnline(value));
     refresh();
     const timer = window.setInterval(refresh, 5000);
     return () => {
       active = false;
       window.clearInterval(timer);
     };
-  }, []);
+  }, [token]);
 
   useEffect(() => {
     if (!token) return;
@@ -102,10 +110,12 @@ export default function App() {
 
   function handleChainChange(value: string) {
     setChain(value);
+    // Only motion-reel uses a video generator; other video recipes render a
+    // still with camera motion and must keep an image model selected.
     const preferredKind = value === "motion-reel" ? "video" : "image";
     const options = models.filter((item) => item.kind === preferredKind);
     const preferred =
-      options.find((item) => item.name === "sd35-medium") ??
+      options.find((item) => item.name === (value === "motion-reel" ? "animate-sd15" : "sd35-medium")) ??
       options.find((item) => item.name === "sdxl-lcm") ??
       options[0];
     if (preferred) setModel(preferred.name);
@@ -113,6 +123,7 @@ export default function App() {
 
   useEffect(() => {
     if (poll.current) window.clearInterval(poll.current);
+    if (online === false) return;
     if (current && ["queued", "running"].includes(current.status)) {
       poll.current = window.setInterval(async () => {
         try {
@@ -123,23 +134,47 @@ export default function App() {
             setJobs(await listJobs(token));
           }
         } catch (e) {
-          setError(String(e));
+          setError(errorMessage(e));
         }
       }, 2500);
     }
     return () => {
       if (poll.current) window.clearInterval(poll.current);
     };
-  }, [current?.id, current?.status, token]);
+  }, [current?.id, current?.status, token, online]);
 
-  async function start() {
+  async function start(override?: {
+    goal?: string;
+    chain?: string;
+    model?: string;
+    reference?: File | null;
+  }) {
     setError("");
-    try {
-      const id = await submitJob(token, goal, chain, model, reference);
-      setCurrent(await getJob(token, id));
-    } catch (e) {
-      setError(String(e));
+    const useGoal = override?.goal ?? goal;
+    const useChain = override?.chain ?? chain;
+    const useModel = override?.model ?? model;
+    const useRef = override?.reference !== undefined ? override.reference : reference;
+    if (REFERENCE_REQUIRED.includes(useChain) && !useRef) {
+      setError(
+        "This recipe needs a reference video. Upload one in Create, then generate again."
+      );
+      return;
     }
+    try {
+      const id = await submitJob(token, useGoal, useChain, useModel, useRef);
+      const created = await getJob(token, id);
+      setJobs((items) => [created, ...items.filter((item) => item.id !== id)]);
+      setCurrent(created);
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }
+
+  function retry(job: Job) {
+    setGoal(job.goal);
+    setChain(job.chain);
+    setModel(job.model);
+    void start({ goal: job.goal, chain: job.chain, model: job.model, reference: null });
   }
 
   async function removeJob(id: string) {
@@ -148,7 +183,7 @@ export default function App() {
       setJobs(await listJobs(token));
       if (current?.id === id) setCurrent(null);
     } catch (e) {
-      setError(String(e));
+      setError(errorMessage(e));
     }
   }
 
@@ -158,7 +193,7 @@ export default function App() {
       setJobs(await listJobs(token));
       if (current) setCurrent(await getJob(token, current.id));
     } catch (e) {
-      setError(String(e));
+      setError(errorMessage(e));
     }
   }
 
@@ -166,7 +201,7 @@ export default function App() {
     try {
       setResults(await searchMemory(token, query));
     } catch (e) {
-      setError(String(e));
+      setError(errorMessage(e));
     }
   }
 
@@ -191,7 +226,8 @@ export default function App() {
     reference,
     setReference,
     onGenerate: start,
-    busy: current?.status === "queued" || current?.status === "running" || apiBusy > 0,
+    onOpenSettings: () => setPage("settings"),
+    busy: current?.status === "queued" || current?.status === "running",
     error,
     tokenReady: Boolean(token),
   };
@@ -221,10 +257,30 @@ export default function App() {
         <div className="mx-auto max-w-6xl">
           <Topbar title={TITLES[page][0]} subtitle={TITLES[page][1]} />
 
+          {(!token || !getWorkerUrl()) && page !== "settings" && (
+            <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+              <p className="font-medium">One-time setup</p>
+              <p className="mt-1">
+                {!getWorkerUrl()
+                  ? "Run the Kaggle notebook, copy its printed Worker URL, then paste it in Settings. "
+                  : ""}
+                {!token
+                  ? "Add the DASHBOARD_TOKEN from Kaggle Secrets in Settings → Access."
+                  : ""}
+              </p>
+              <button
+                onClick={() => setPage("settings")}
+                className="btn-soft mt-2 text-xs"
+              >
+                Open Settings
+              </button>
+            </div>
+          )}
+
           {online === false && (
             <div className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
-              Worker is offline. Restart the Kaggle notebook, then open Settings
-              to update the tunnel URL.
+              Cannot reach the worker with the current settings. Check the
+              tunnel URL and token in Settings; restart Kaggle if the URL expired.
             </div>
           )}
 
@@ -236,7 +292,7 @@ export default function App() {
               onSaved={() => {
                 setOnline(null);
                 setError("");
-                checkHealth().then(setOnline);
+                checkHealth(token).then(setOnline);
                 if (token) {
                   listModels(token).then(setModels).catch(() => setModels(FALLBACK_MODELS));
                   listChains(token).then(setChains).catch(() => setChains(FALLBACK_CHAINS));
@@ -264,6 +320,7 @@ export default function App() {
                 <JobCard
                   token={token}
                   job={current}
+                  onRetry={retry}
                   onDownload={(id, name) => downloadAsset(token, id, name)}
                 />
                 <HistoryCard
@@ -282,6 +339,7 @@ export default function App() {
                 <JobCard
                   token={token}
                   job={current}
+                  onRetry={retry}
                   onDownload={(id, name) => downloadAsset(token, id, name)}
                 />
                 <HistoryCard
@@ -321,21 +379,12 @@ export default function App() {
             )}
             {page === "memory" && <MemoryCard {...memoryProps} />}
             {page === "files" && (
-              <>
-                <AssetsCard
-                  token={token}
-                  assets={assets}
-                  onDownload={(id, name) => downloadAsset(token, id, name)}
-                  onDelete={removeAsset}
-                />
-                <HistoryCard
-                  token={token}
-                  jobs={jobs}
-                  onDelete={removeJob}
-                  onDownload={(id, name) => downloadAsset(token, id, name)}
-                  onDeleteAsset={removeAsset}
-                />
-              </>
+              <AssetsCard
+                token={token}
+                assets={assets}
+                onDownload={(id, name) => downloadAsset(token, id, name)}
+                onDelete={removeAsset}
+              />
             )}
           </div>
           )}

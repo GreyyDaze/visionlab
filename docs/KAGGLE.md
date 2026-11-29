@@ -3,6 +3,18 @@
 Kaggle provides 30 GPU-hours per week, ~29 GB RAM, and fast Hugging Face
 downloads. Phone verification is required to enable the GPU.
 
+## Connect the dashboard
+
+Run `visionlab.ipynb` from top to bottom. Its tunnel cell prints a **Worker URL**
+that changes every Kaggle session. In the local dashboard open **Settings**:
+
+1. Paste the Worker URL under **Connection → Worker URL** and click Save & reconnect.
+2. Paste the `DASHBOARD_TOKEN` secret under **Access → Dashboard token**.
+
+No file edit or dev-server restart is needed. If the tunnel expires, rerun the
+notebook and paste the new URL again. The dashboard stores both values only in
+this browser.
+
 ## 1. Create the notebook
 
 1. Sign in to Kaggle → **New Notebook** → **New Code Notebook**.

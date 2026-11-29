@@ -14,6 +14,7 @@ export default function GenerateCard({
   reference,
   setReference,
   onGenerate,
+  onOpenSettings,
   busy,
   error,
   tokenReady,
@@ -29,6 +30,7 @@ export default function GenerateCard({
   reference: File | null;
   setReference: (value: File | null) => void;
   onGenerate: () => void;
+  onOpenSettings: () => void;
   busy: boolean;
   error: string;
   tokenReady: boolean;
@@ -62,8 +64,8 @@ export default function GenerateCard({
           <textarea
             value={goal}
             onChange={(event) => setGoal(event.target.value)}
-            rows={3}
-            className="field resize-none"
+            rows={4}
+            className="field"
             placeholder="Describe the product or scene you want"
           />
         </div>
@@ -71,7 +73,7 @@ export default function GenerateCard({
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-stone-600">
-              Chain
+              Recipe
               {selectedChain && <InfoTip text={selectedChain.best_for} />}
             </label>
             <div className="relative">
@@ -152,28 +154,47 @@ export default function GenerateCard({
           </div>
         </div>
 
-        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-stone-300 bg-stone-50/60 px-3 py-3 text-sm text-stone-600 transition hover:border-teal-400 hover:bg-teal-50/40">
-          <UploadCloud size={17} className="text-teal-700" />
-          {reference ? reference.name : "Upload a reference image or video (optional)"}
-          <input
-            type="file"
-            accept="image/*,video/*"
-            className="hidden"
-            onChange={(event) => setReference(event.target.files?.[0] || null)}
-          />
-        </label>
-
-        <div className="flex items-center gap-3">
-          <button
-            className="btn-primary"
-            onClick={onGenerate}
-            disabled={busy || !tokenReady}
-          >
-            {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-            {busy ? "Working…" : "Generate"}
-          </button>
-          {error && <span className="text-xs text-rose-600">{error}</span>}
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-stone-600">
+            Reference
+            {chain === "concept-copy" || chain === "best-concept" ? (
+              <span className="ml-1 text-rose-600">required for this recipe</span>
+            ) : (
+              <span className="ml-1 font-normal text-stone-400">optional</span>
+            )}
+          </label>
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-stone-300 bg-stone-50/60 px-3 py-3 text-sm text-stone-600 transition hover:border-teal-400 hover:bg-teal-50/40">
+            <UploadCloud size={17} className="text-teal-700" />
+            <span className="min-w-0 truncate">
+              {reference ? reference.name : "Choose an image or video"}
+            </span>
+            <input
+              type="file"
+              accept="image/*,video/*"
+              className="hidden"
+              onChange={(event) => setReference(event.target.files?.[0] || null)}
+            />
+          </label>
         </div>
+
+        {!tokenReady ? (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3 text-xs text-amber-900">
+            <p>Add your dashboard token to start generating.</p>
+            <button onClick={onOpenSettings} className="btn-soft mt-2 text-xs">
+              Open Settings
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-3">
+            <button className="btn-primary" onClick={onGenerate} disabled={busy}>
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+              {busy ? "Working…" : "Generate"}
+            </button>
+            {error && (
+              <span className="min-w-0 break-words text-xs text-rose-600">{error}</span>
+            )}
+          </div>
+        )}
       </div>
     </section>
   );

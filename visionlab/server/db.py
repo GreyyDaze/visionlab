@@ -39,6 +39,7 @@ class Job(Base):
     status: Mapped[str] = mapped_column(Text, default="queued")
     reference_path: Mapped[str | None] = mapped_column(Text, nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    progress: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_now, onupdate=_now
@@ -158,6 +159,7 @@ def init_db() -> None:
         with ENGINE.begin() as connection:
             connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(ENGINE)
+    _ensure_column("jobs", "progress", "TEXT")
     _ensure_column("jobs", "started_at", "TIMESTAMP WITH TIME ZONE")
     _ensure_column("jobs", "finished_at", "TIMESTAMP WITH TIME ZONE")
     _ensure_column("job_steps", "started_at", "TIMESTAMP WITH TIME ZONE")

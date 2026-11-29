@@ -34,6 +34,14 @@ def upload_file(path: Path, key: str) -> str:
     return key
 
 
+def delete_file(key: str) -> None:
+    """Remove a stored object; callers should tolerate missing objects."""
+    try:
+        _client().storage.from_(SETTINGS.storage_bucket).remove([key])
+    except Exception as exc:
+        raise StorageError(f"Delete failed for {key}: {exc}") from exc
+
+
 def signed_url(key: str, expires: int = 3600) -> str:
     try:
         response = _client().storage.from_(SETTINGS.storage_bucket).create_signed_url(

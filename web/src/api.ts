@@ -17,9 +17,12 @@ export function clearWorkerUrl(): void {
   localStorage.removeItem(STORAGE_KEY);
 }
 
-// Read on every call so changing the URL in Settings takes effect immediately.
+export function validWorkerUrl(url: string): boolean {
+  return /^https:\/\/[^\s/]+/.test(url.trim());
+}
+
 function base(): string {
-  return getWorkerUrl() || (import.meta.env.DEV ? "/api" : "/api");
+  return getWorkerUrl() || "/api";
 }
 
 function headers(token: string): HeadersInit {
@@ -28,6 +31,23 @@ function headers(token: string): HeadersInit {
 
 function emit(name: string): void {
   window.dispatchEvent(new Event(name));
+}
+
+async function errorMessage(response: Response): Promise<string> {
+  try {
+    const body = await response.json();
+    const detail = body?.detail;
+    if (typeof detail === "string" && detail) {
+      if (response.status === 401) return "Invalid dashboard token. Open Settings → Access and paste the DASHBOARD_TOKEN from Kaggle Secrets.";
+      if (response.status === 409) return `This goal was blocked by your memory: ${detail}`;
+      if (response.status === 413) return "That file is too large (maximum 50 MB).";
+      return detail;
+    }
+  } catch {
+    // fall through
+  }
+  if (response.status === 401) return "Invalid dashboard token. Open Settings → Access.";
+  return `Request failed (${response.status}). Check the worker URL in Settings.`;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -40,9 +60,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       throw new Error(OFFLINE);
     }
     const type = response.headers.get("content-type") || "";
-    if (!response.ok || !type.includes("application/json")) {
-      throw new Error(OFFLINE);
+    if (!type.includes("application/json")) {
+      throw new Error(response.ok ? "Worker returned an unexpected response." : OFFLINE);
     }
+    if (!response.ok) throw new Error(await errorMessage(response));
     return await response.json();
   } finally {
     emit("visionlab:api-end");
@@ -61,9 +82,11 @@ export async function getVersion(): Promise<{ version: string; commit: string }>
   }
 }
 
-export async function checkHealth(): Promise<boolean> {
+export async function checkHealth(token: string): Promise<boolean> {
   try {
-    const response = await fetch(`${base()}/health`);
+    const response = token
+      ? await fetch(`${base()}/models`, { headers: headers(token) })
+      : await fetch(`${base()}/health`);
     return response.ok && (response.headers.get("content-type") || "").includes("json");
   } catch {
     return false;
@@ -120,6 +143,21 @@ export async function deleteAsset(token: string, id: number): Promise<void> {
   await request(`/assets/${id}`, { method: "DELETE", headers: headers(token) });
 }
 
+async function fetchAsset(token: string, id: number, mime = ""): Promise<string> {
+  let response: Response;
+  try {
+    response = await fetch(`${base()}/assets/${id}/download`, { headers: headers(token) });
+  } catch {
+    throw new Error(OFFLINE);
+  }
+  if (!response.ok || (response.headers.get("content-type") || "").includes("text/html")) {
+    throw new Error(await errorMessage(response));
+  }
+  const blob = await response.blob();
+  const typed = mime && blob.type !== mime ? new Blob([blob], { type: mime }) : blob;
+  return URL.createObjectURL(typed);
+}
+
 export async function assetPreviewUrl(
   token: string,
   id: number,
@@ -127,21 +165,7 @@ export async function assetPreviewUrl(
 ): Promise<string> {
   emit("visionlab:api-start");
   try {
-    let response: Response;
-    try {
-      response = await fetch(`${base()}/assets/${id}/download`, {
-        headers: headers(token),
-      });
-    } catch {
-      throw new Error(OFFLINE);
-    }
-    if (!response.ok || (response.headers.get("content-type") || "").includes("text/html")) {
-      throw new Error(OFFLINE);
-    }
-    const blob = await response.blob();
-    // Storage returns octet-stream; tag the blob so <img>/<video> render it.
-    const typed = mime && blob.type !== mime ? new Blob([blob], { type: mime }) : blob;
-    return URL.createObjectURL(typed);
+    return await fetchAsset(token, id, mime);
   } finally {
     emit("visionlab:api-end");
   }
@@ -154,24 +178,14 @@ export async function downloadAsset(
 ): Promise<void> {
   emit("visionlab:api-start");
   try {
-    let response: Response;
-    try {
-      response = await fetch(`${base()}/assets/${id}/download`, {
-        headers: headers(token),
-      });
-    } catch {
-      throw new Error(OFFLINE);
-    }
-    const type = response.headers.get("content-type") || "";
-    if (!response.ok || type.includes("text/html")) {
-      throw new Error(OFFLINE);
-    }
-    const url = URL.createObjectURL(await response.blob());
+    const url = await fetchAsset(token, id);
     const link = document.createElement("a");
     link.href = url;
     link.download = filename || `asset-${id}`;
+    document.body.appendChild(link);
     link.click();
-    URL.revokeObjectURL(url);
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
   } finally {
     emit("visionlab:api-end");
   }

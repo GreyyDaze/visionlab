@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from ..core.config import model_spec
 from ..core.logging_config import logger
-from ..pipelines.chains import CHAINS
+from ..pipelines.chains import CHAINS, STEP_INFO
 from ..core.security import sanitize_text, validate_media_path
 from . import storage
 from .db import Asset, Audit, Job, JobStep, SESSION_FACTORY
@@ -77,6 +77,13 @@ def _run_job(job_id: str) -> None:
         def on_step(index, step_type, status, result):
             now = datetime.now(timezone.utc)
             current_step.update(index=index, type=step_type)
+            label = STEP_INFO.get(step_type, {}).get("title", step_type)
+            job.progress = (
+                f"{label}…" if status == "running"
+                else f"{label} complete" if status == "done"
+                else f"{label} failed" if status == "failed"
+                else label
+            )
             step = session.scalars(
                 select(JobStep).where(
                     JobStep.job_id == job.id, JobStep.index == index
@@ -129,12 +136,14 @@ def _run_job(job_id: str) -> None:
                     ))
                 session.commit()
 
-        def on_candidate(round_no, candidate_no):
+        def on_candidate(round_no, candidate_no, total, rounds):
             job.updated_at = datetime.now(timezone.utc)
-            session.commit()
-            logger.info(
-                "Job %s: round %d candidate %d scored", job.id[:8], round_no, candidate_no
+            job.progress = (
+                f"Scoring candidate {candidate_no} of {total} "
+                f"(round {round_no} of {rounds})"
             )
+            session.commit()
+            logger.info("Job %s: %s", job.id[:8], job.progress)
 
         try:
             from ..pipelines.chains import run_chain
