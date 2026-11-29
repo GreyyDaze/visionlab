@@ -10,6 +10,7 @@ import torch
 from .config import SETTINGS, resolve_model
 from .errors import ModelError
 from .logging_config import logger
+from .prompts import compact_prompt
 from .vlm import get_device
 
 
@@ -131,11 +132,27 @@ def generate_sdxl_image(pipe, device, prompt: str, *, steps: int, seed: int | No
     return result.images[0]
 
 
-def generate_flux_image(pipe, device, prompt: str, *, steps: int, seed: int | None,
+def generate_sd35_image(pipe, device, prompt: str, *, steps: int, seed: int | None,
                         size: int):
+    # CLIP-L/G cap at 77 tokens; T5 reads the full prompt. Give each encoder
+    # what it can handle instead of silently truncating the scene.
+    short = compact_prompt(prompt)
     with torch.inference_mode():
         result = pipe(
-            prompt=prompt, num_inference_steps=steps, guidance_scale=0.0,
+            prompt=short, prompt_2=short, prompt_3=prompt,
+            num_inference_steps=steps, width=size, height=size,
+            generator=_generator(seed, device),
+        )
+    return result.images[0]
+
+
+def generate_flux_image(pipe, device, prompt: str, *, steps: int, seed: int | None,
+                        size: int):
+    # Flux uses `prompt` for CLIP (77 tokens) and `prompt_2` for T5.
+    with torch.inference_mode():
+        result = pipe(
+            prompt=compact_prompt(prompt), prompt_2=prompt,
+            num_inference_steps=steps, guidance_scale=0.0,
             width=size, height=size, generator=_generator(seed, device),
             max_sequence_length=256,
         )

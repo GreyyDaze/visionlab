@@ -15,6 +15,7 @@ from ..core.critic import load_critic, score_candidate
 from ..core.generator import (
     generate_flux_image,
     generate_image,
+    generate_sd35_image,
     generate_sdxl_image,
     generate_turbo_image,
     load_generator,
@@ -93,7 +94,10 @@ def evolve(goal: str, reference: str | Path | None, out: str | Path, *,
             round_records: list[dict[str, Any]] = []
             for index, prompt in enumerate(prompts):
                 candidate_seed = seed + round_index * 100 + index
-                if generator_kind == "flux":
+                if generator_kind == "sd35":
+                    image = generate_sd35_image(pipe, device, prompt, steps=steps,
+                                                seed=candidate_seed, size=size)
+                elif generator_kind == "flux":
                     image = generate_flux_image(pipe, device, prompt, steps=steps,
                                                 seed=candidate_seed, size=size)
                 elif generator_kind == "sdxl":
